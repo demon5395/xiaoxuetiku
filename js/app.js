@@ -1,0 +1,445 @@
+import { fetchMeta, generateQuiz } from "./api.js";
+import { mountStaticEngineStatusBanner } from "./pages_ui.js";
+import { isMuted, toggleMute } from "./feedback.js";
+import { createMascotWidget } from "./mascot.js";
+import { mountPaperView } from "./paper_view.js";
+import { mountQuizView } from "./quiz_view.js";
+import { mountStatsView } from "./stats_view.js";
+import {
+  clearChildren,
+  el,
+  getSubjectIcon,
+  getSubjectLabel,
+  isPinyinEnabled,
+  setBannerMessage,
+  setPinyinEnabled,
+  subscribePinyinChange,
+  triggerPopAnimation,
+} from "./utils.js";
+import { mountWrongBookView } from "./wrong_book_view.js";
+
+const DIFFICULTY_OPTIONS = [
+  { value: "basic", label: "基础巩固", desc: "紧扣课本基础" },
+  { value: "advanced", label: "能力提升", desc: "拓展思考练习" },
+  { value: "mixed", label: "混合挑战", desc: "基础+提升综合" },
+];
+
+const OLYMPIAD_RATIO_OPTIONS = [
+  { value: 0, label: "0% 仅课内" },
+  { value: 0.2, label: "20% 轻度拓展" },
+  { value: 0.5, label: "50% 半数奥数" },
+  { value: 1.0, label: "100% 奥数专练" },
+];
+
+const COUNT_OPTIONS = [5, 10, 15, 20];
+
+const appState = {
+  view: "home",
+  metaVersion: 0,
+  meta: {
+    grades: [1, 2, 3, 4, 5, 6],
+    subjects: ["chinese", "math", "english", "science", "morality"],
+    olympiad_topics: {},
+    total_stars: 0,
+    today_count: 0,
+    today_correct: 0,
+    unmastered_wrong_count: 0,
+  },
+  config: {
+    grade: 3,
+    subject: "all",
+    difficulty: "mixed",
+    olympiad_ratio: 0.2,
+    count: 10,
+  },
+  activeQuizCleanup: null,
+  activeViewToken: 0,
+};
+
+let lastRenderedStars = null;
+
+const mainContainer = document.getElementById("main-content");
+const totalStarsEl = document.getElementById("nav-total-stars");
+const wrongCountBadgeEl = document.getElementById("nav-wrong-badge");
+const pinyinBtnEl = document.getElementById("btn-pinyin-toggle");
+const muteBtnEl = document.getElementById("btn-mute-toggle");
+const navButtons = Array.from(document.querySelectorAll("[data-nav-view]"));
+
+function updatePinyinButton() {
+  if (!pinyinBtnEl) return;
+  const enabled = isPinyinEnabled();
+  pinyinBtnEl.textContent = enabled ? "📖 注音开" : "📖 注音关";
+  pinyinBtnEl.setAttribute("aria-pressed", enabled ? "true" : "false");
+  pinyinBtnEl.classList.toggle("is-active", enabled);
+}
+
+function updateMuteButton() {
+  if (!muteBtnEl) return;
+  const muted = isMuted();
+  muteBtnEl.textContent = muted ? "🔇 已静音" : "🔊 音效开";
+  muteBtnEl.setAttribute("aria-pressed", muted ? "true" : "false");
+  muteBtnEl.classList.toggle("is-muted", muted);
+}
+
+function updateTopBarCounts() {
+  if (totalStarsEl) {
+    const nextStars = Number(appState.meta.total_stars ?? 0);
+    totalStarsEl.textContent = `⭐ ${nextStars}`;
+    if (lastRenderedStars !== null && nextStars > lastRenderedStars) {
+      triggerPopAnimation(totalStarsEl);
+    }
+    lastRenderedStars = nextStars;
+  }
+  if (wrongCountBadgeEl) {
+    const cnt = Number(appState.meta.unmastered_wrong_count || 0);
+    wrongCountBadgeEl.textContent = cnt > 99 ? "99+" : String(cnt);
+    wrongCountBadgeEl.classList.toggle("is-hidden", cnt <= 0);
+  }
+}
+
+function updateNavActive(activeView) {
+  for (const btn of navButtons) {
+    const isActive = btn.dataset.navView === activeView;
+    btn.classList.toggle("is-active", isActive);
+  }
+}
+
+function cleanupCurrentView() {
+  if (typeof appState.activeQuizCleanup === "function") {
+    appState.activeQuizCleanup();
+    appState.activeQuizCleanup = null;
+  }
+}
+
+async function refreshMeta() {
+  const reqVersion = ++appState.metaVersion;
+  try {
+    const meta = await fetchMeta();
+    if (reqVersion !== appState.metaVersion) {
+      return appState.meta;
+    }
+    appState.meta = { ...appState.meta, ...meta };
+    updateTopBarCounts();
+    return appState.meta;
+  } catch {
+    // Keep existing meta if transient error occurs.
+    return appState.meta;
+  }
+}
+
+function navigateTo(view, options = {}) {
+  cleanupCurrentView();
+  appState.activeViewToken += 1;
+  const viewToken = appState.activeViewToken;
+  appState.view = view;
+  updateNavActive(view === "quiz" ? "home" : view);
+
+  if (view === "home") {
+    const homeView = renderHomeView();
+    refreshMeta().then(() => {
+      if (appState.view === "home" && appState.activeViewToken === viewToken) {
+        homeView.refreshMetaDisplay();
+      }
+    });
+  } else if (view === "paper") {
+    appState.activeQuizCleanup = mountPaperView(mainContainer, appState, options);
+    refreshMeta();
+  } else if (view === "wrong-book") {
+    appState.activeQuizCleanup = mountWrongBookView(mainContainer, {
+      subjects: appState.meta.subjects,
+      onStartRetrySession: (session) => startQuizSession(session),
+      onOpenPaperPrint: (paperOptions) => navigateTo("paper", paperOptions),
+      onMetaRefresh: refreshMeta,
+    });
+    refreshMeta();
+  } else if (view === "stats") {
+    mountStatsView(mainContainer);
+    refreshMeta();
+  }
+}
+
+function startQuizSession(session) {
+  cleanupCurrentView();
+  appState.activeViewToken += 1;
+  appState.view = "quiz";
+  updateNavActive(session.session_type === "retry" ? "wrong-book" : "home");
+
+  appState.activeQuizCleanup = mountQuizView(mainContainer, {
+    sessionId: session.session_id,
+    sessionType: session.session_type || "normal",
+    questions: session.questions || [],
+    onStarsUpdated: (totalStars) => {
+      appState.metaVersion += 1;
+      if (lastRenderedStars === null) {
+        lastRenderedStars = Number(appState.meta.total_stars ?? 0);
+      }
+      appState.meta.total_stars = totalStars;
+      updateTopBarCounts();
+    },
+    onMetaRefresh: refreshMeta,
+    onBackHome: () => navigateTo("home"),
+    onOpenWrongBook: () => navigateTo("wrong-book"),
+    onSessionFinished: () => refreshMeta(),
+  });
+}
+
+function renderHomeView() {
+  clearChildren(mainContainer);
+
+  const mascot = createMascotWidget({
+    initialState: "idle",
+    initialText: "你好呀小同学！选好年级和科目，我们一起摘星星吧！",
+  });
+
+  const todaySummaryNode = el("p", { className: "hero-today-stat" });
+
+  function updateTodaySummaryText() {
+    const count = Number(appState.meta.today_count || 0);
+    const correct = Number(appState.meta.today_correct || 0);
+    todaySummaryNode.textContent =
+      count > 0
+        ? `今日已刷 ${count} 题，答对 ${correct} 题，继续加油！`
+        : "今天还没有开始练习，挑一组题目出发吧！";
+  }
+
+  updateTodaySummaryText();
+
+  const bannerImg = el("img", {
+    className: "hero-banner-img",
+    src: "./assets/hero-banner.png",
+    alt: "小学刷题乐园童趣书桌插画",
+  });
+  bannerImg.addEventListener("error", () => {
+    bannerImg.style.display = "none";
+  });
+
+  const heroCard = el("section", { className: "card home-hero-card" }, [
+    el("div", { className: "hero-left" }, [
+      el("span", { className: "hero-pill", text: "✨ 小学 1–6 年级全科智能出题" }),
+      el("h1", { className: "hero-title", text: "每天开心刷一刷，知识星星装满袋！" }),
+      todaySummaryNode,
+      mascot.el,
+    ]),
+    el("div", { className: "hero-right" }, [bannerImg]),
+  ]);
+
+  const errorBox = el("div", { className: "feedback-box feedback-warn is-hidden" });
+
+  // Grade selector
+  const gradeGroup = el("div", { className: "chip-grid chip-grid-6" });
+  // Subject selector
+  const subjectGroup = el("div", { className: "chip-grid chip-grid-3" });
+  // Difficulty selector
+  const diffGroup = el("div", { className: "chip-grid chip-grid-3" });
+  // Olympiad selector
+  const olympiadGroup = el("div", { className: "chip-grid chip-grid-4" });
+  const olympiadTopicPreview = el("p", { className: "olympiad-topics-note" });
+  // Count selector
+  const countGroup = el("div", { className: "chip-grid chip-grid-4" });
+
+  const startBtn = el("button", {
+    type: "button",
+    className: "btn btn-primary btn-xl start-quiz-btn",
+    text: "🚀 开始开心刷题！",
+  });
+
+  function renderSelectorChips() {
+    clearChildren(gradeGroup);
+    for (const g of appState.meta.grades) {
+      const btn = el("button", {
+        type: "button",
+        className: appState.config.grade === g ? "select-chip is-selected" : "select-chip",
+        text: `${g} 年级`,
+        onclick: () => {
+          appState.config.grade = g;
+          renderSelectorChips();
+        },
+      });
+      gradeGroup.appendChild(btn);
+    }
+
+    clearChildren(subjectGroup);
+    const subjectList = ["all", ...(appState.meta.subjects || [])];
+    for (const subj of subjectList) {
+      const btn = el("button", {
+        type: "button",
+        className: appState.config.subject === subj ? "select-chip is-selected" : "select-chip",
+        text: `${getSubjectIcon(subj)} ${getSubjectLabel(subj)}`,
+        onclick: () => {
+          appState.config.subject = subj;
+          renderSelectorChips();
+        },
+      });
+      subjectGroup.appendChild(btn);
+    }
+
+    clearChildren(diffGroup);
+    for (const d of DIFFICULTY_OPTIONS) {
+      const btn = el("button", {
+        type: "button",
+        className:
+          appState.config.difficulty === d.value
+            ? "select-chip select-chip-col is-selected"
+            : "select-chip select-chip-col",
+        onclick: () => {
+          appState.config.difficulty = d.value;
+          renderSelectorChips();
+        },
+      }, [
+        el("strong", { text: d.label }),
+        el("span", { className: "chip-sub", text: d.desc }),
+      ]);
+      diffGroup.appendChild(btn);
+    }
+
+    const olympiadEnabled =
+      appState.config.subject === "math" || appState.config.subject === "all";
+
+    clearChildren(olympiadGroup);
+    for (const opt of OLYMPIAD_RATIO_OPTIONS) {
+      const isSelected = olympiadEnabled && appState.config.olympiad_ratio === opt.value;
+      const btn = el("button", {
+        type: "button",
+        disabled: !olympiadEnabled,
+        className: isSelected ? "select-chip is-selected" : "select-chip",
+        text: opt.label,
+        onclick: () => {
+          appState.config.olympiad_ratio = opt.value;
+          renderSelectorChips();
+        },
+      });
+      olympiadGroup.appendChild(btn);
+    }
+
+    const topics = appState.meta.olympiad_topics?.[String(appState.config.grade)] ||
+      appState.meta.olympiad_topics?.[appState.config.grade] ||
+      [];
+    if (!olympiadEnabled) {
+      olympiadTopicPreview.textContent =
+        "💡 当前单科暂无奥数题；选择「数学」或「全科综合大冒险」即可开启奥数思维挑战！";
+    } else if (topics.length > 0) {
+      olympiadTopicPreview.textContent = `${appState.config.grade}年级奥数专题包含：${topics.join("、")}（每题答对得 2 ⭐）`;
+    } else {
+      olympiadTopicPreview.textContent = "奥数拓展题每答对 1 题可获得 2 颗星星哦！";
+    }
+
+    clearChildren(countGroup);
+    for (const cnt of COUNT_OPTIONS) {
+      const btn = el("button", {
+        type: "button",
+        className: appState.config.count === cnt ? "select-chip is-selected" : "select-chip",
+        text: `${cnt} 题`,
+        onclick: () => {
+          appState.config.count = cnt;
+          renderSelectorChips();
+        },
+      });
+      countGroup.appendChild(btn);
+    }
+  }
+
+  async function startQuizFromHome() {
+    const requestToken = appState.activeViewToken;
+    setBannerMessage(errorBox, "");
+    startBtn.disabled = true;
+    startBtn.textContent = "⏳ 正在精心出题中...";
+
+    const olympiadEnabled =
+      appState.config.subject === "math" || appState.config.subject === "all";
+    const effectiveRatio = olympiadEnabled ? appState.config.olympiad_ratio : 0;
+
+    try {
+      const session = await generateQuiz({
+        grade: appState.config.grade,
+        subject: appState.config.subject,
+        difficulty: appState.config.difficulty,
+        count: appState.config.count,
+        olympiad_ratio: effectiveRatio,
+      });
+      if (requestToken !== appState.activeViewToken) return;
+      startQuizSession({ ...session, session_type: "normal" });
+    } catch (err) {
+      if (requestToken !== appState.activeViewToken) return;
+      startBtn.disabled = false;
+      startBtn.textContent = "🚀 开始开心刷题！";
+      setBannerMessage(errorBox, err.message || "组卷失败，请稍后重试。");
+    }
+  }
+
+  startBtn.addEventListener("click", startQuizFromHome);
+
+  renderSelectorChips();
+
+  const configCard = el("section", { className: "card home-config-card" }, [
+    el("div", { className: "config-block" }, [
+      el("h3", { className: "config-title", text: "1. 选择你的年级" }),
+      gradeGroup,
+    ]),
+    el("div", { className: "config-block" }, [
+      el("h3", { className: "config-title", text: "2. 选择练习学科" }),
+      subjectGroup,
+    ]),
+    el("div", { className: "config-block" }, [
+      el("h3", { className: "config-title", text: "3. 选择题目难度" }),
+      diffGroup,
+    ]),
+    el("div", { className: "config-block" }, [
+      el("h3", { className: "config-title", text: "4. 奥数思维比例" }),
+      olympiadGroup,
+      olympiadTopicPreview,
+    ]),
+    el("div", { className: "config-block" }, [
+      el("h3", { className: "config-title", text: "5. 本次练习题量" }),
+      countGroup,
+    ]),
+    errorBox,
+    el("div", { className: "start-btn-wrap" }, [startBtn]),
+  ]);
+
+  mainContainer.appendChild(el("div", { className: "home-layout" }, [heroCard, configCard]));
+
+  return {
+    refreshMetaDisplay() {
+      updateTodaySummaryText();
+      renderSelectorChips();
+    },
+  };
+}
+
+function init() {
+  mountStaticEngineStatusBanner(mainContainer);
+  window.addEventListener("primary-quiz:state-imported", () => {
+    refreshMeta();
+    if (appState.view === "stats") navigateTo("stats");
+  });
+  updatePinyinButton();
+  updateMuteButton();
+  subscribePinyinChange(() => updatePinyinButton());
+
+  if (pinyinBtnEl) {
+    pinyinBtnEl.addEventListener("click", () => {
+      setPinyinEnabled(!isPinyinEnabled());
+      updatePinyinButton();
+    });
+  }
+
+  if (muteBtnEl) {
+    muteBtnEl.addEventListener("click", () => {
+      toggleMute();
+      updateMuteButton();
+    });
+  }
+
+  for (const btn of navButtons) {
+    btn.addEventListener("click", () => {
+      const target = btn.dataset.navView;
+      if (target) {
+        navigateTo(target);
+      }
+    });
+  }
+
+  navigateTo("home");
+}
+
+init();

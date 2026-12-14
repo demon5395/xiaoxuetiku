@@ -1,0 +1,28 @@
+{
+  "version": "21be6423b8f9",
+  "local_pyodide": false,
+  "files": [
+    "backend/__init__.py",
+    "backend/db.py",
+    "backend/generator.py",
+    "backend/grader.py",
+    "backend/models.py",
+    "backend/paper.py",
+    "backend/pinyin_annotator.py",
+    "backend/pinyin_dict.py",
+    "backend/subjects/__init__.py",
+    "backend/subjects/_common.py",
+    "backend/subjects/arithmetic_drill.py",
+    "backend/subjects/chinese.py",
+    "backend/subjects/chinese_extra.py",
+    "backend/subjects/english.py",
+    "backend/subjects/english_extra.py",
+    "backend/subjects/math_core.py",
+    "backend/subjects/math_olympiad.py",
+    "backend/subjects/morality.py",
+    "backend/subjects/morality_bank_extra.py",
+    "backend/subjects/science.py",
+    "backend/subjects/science_bank_extra.py",
+    "static_api.py"
+  ]
+}

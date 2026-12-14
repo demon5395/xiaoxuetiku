@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>小学刷题乐园 · 开心闯关赢星星</title>
+  <link rel="stylesheet" href="./styles/main.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-navbar">
+      <div class="top-navbar-inner">
+        <button type="button" class="brand-btn" data-nav-view="home">
+          <span class="brand-logo" aria-hidden="true">🌟</span>
+          <span class="brand-title">小学刷题乐园</span>
+        </button>
+
+        <nav class="nav-tabs" aria-label="主导航">
+          <button type="button" class="nav-tab is-active" data-nav-view="home">
+            <span>🏠</span>
+            <span>首页刷题</span>
+          </button>
+          <button type="button" class="nav-tab" data-nav-view="paper">
+            <span>📄</span>
+            <span>组卷打印</span>
+          </button>
+          <button type="button" class="nav-tab" data-nav-view="wrong-book">
+            <span>📒</span>
+            <span>错题本</span>
+            <span id="nav-wrong-badge" class="nav-badge is-hidden">0</span>
+          </button>
+          <button type="button" class="nav-tab" data-nav-view="stats">
+            <span>🏆</span>
+            <span>成就统计</span>
+          </button>
+        </nav>
+
+        <div class="nav-status-group">
+          <span id="nav-total-stars" class="pill pill-star" title="累计获得星星">⭐ 0</span>
+          <button type="button" id="btn-pinyin-toggle" class="btn btn-mute btn-pinyin" aria-pressed="false" title="开启后给题目文字加注拼音（考拼音题自动隐藏）">
+            📖 注音关
+          </button>
+          <button type="button" id="btn-mute-toggle" class="btn btn-mute" aria-pressed="false">
+            🔊 音效开
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="main-content" class="main-container"></main>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
