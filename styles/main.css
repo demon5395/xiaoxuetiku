@@ -1499,6 +1499,10 @@ body.is-quiz-mode .top-navbar {
   color: #6d3b00;
   font-size: 18px;
   font-weight: 800;
+  white-space: nowrap;
+  max-width: calc(100vw - 24px);
+  overflow: hidden;
+  text-overflow: ellipsis;
   box-shadow: 0 8px 20px rgba(240, 175, 20, 0.35);
   pointer-events: none;
   z-index: 1000;
@@ -1719,6 +1723,16 @@ body.is-quiz-mode .top-navbar {
 .paper-config-card .select-chip {
   padding: 10px 6px;
   font-size: 14px;
+  white-space: nowrap;
+}
+
+.paper-config-card .chip-grid-6 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.paper-config-card .chip-grid-4,
+.paper-config-card .paper-subject-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .paper-mode-tab:hover {
@@ -2168,8 +2182,22 @@ body.is-quiz-mode .top-navbar {
   }
 
   .home-config-card .select-chip {
-    padding: 9px 6px;
+    padding: 9px 5px;
+    font-size: 12.5px;
+  }
+
+  .olympiad-topics-note {
     font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .summary-sub {
+    text-wrap: balance;
+  }
+
+  .floating-star-toast {
+    font-size: 14px;
+    padding: 6px 12px;
   }
 
   .chip-sub {

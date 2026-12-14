@@ -3,15 +3,17 @@ import {
   finishQuizSession,
   submitQuizAnswer,
   submitRetryAnswer,
-} from "./api.js?v=851da30480";
+} from "./api.js?v=f77d4cfefe";
 import {
   launchCelebration,
+  playBadgeSound,
   playCorrectSound,
   playFinishSound,
+  playToggleSound,
   playWrongSound,
   showFloatingStar,
-} from "./feedback.js?v=851da30480";
-import { createMascotWidget } from "./mascot.js?v=851da30480";
+} from "./feedback.js?v=f77d4cfefe";
+import { createMascotWidget } from "./mascot.js?v=f77d4cfefe";
 import {
   clearChildren,
   createClockFigure,
@@ -30,7 +32,7 @@ import {
   setPinyinEnabled,
   subscribePinyinChange,
   triggerPopAnimation,
-} from "./utils.js?v=851da30480";
+} from "./utils.js?v=f77d4cfefe";
 
 const OPTION_LETTERS = ["A", "B", "C", "D"];
 
@@ -602,8 +604,9 @@ export function mountQuizView(
     "aria-pressed": "false",
     text: "📖 注音",
     onclick: () => {
-      setPinyinEnabled(!isPinyinEnabled());
+      const next = setPinyinEnabled(!isPinyinEnabled());
       updateQuizPinyinButton();
+      playToggleSound(next);
     },
   });
 
@@ -986,7 +989,7 @@ export function mountQuizView(
 
       const accText = formatAccuracy(summary.correct_count, summary.answered_count);
       const great = summary.accuracy >= 0.8;
-      playFinishSound();
+      playFinishSound(great);
       launchCelebration({ intense: true });
 
       mascot.setState(
@@ -1013,6 +1016,7 @@ export function mountQuizView(
         }),
       );
       if (unlockedList.length > 0) {
+        playBadgeSound();
         showBadgeModal(unlockedList);
       }
     } catch (err) {

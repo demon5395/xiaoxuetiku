@@ -1,4 +1,4 @@
-import { el } from "./utils.js?v=851da30480";
+import { el } from "./utils.js?v=f77d4cfefe";
 
 const MUTE_STORAGE_KEY = "primary_quiz_muted";
 
@@ -57,18 +57,25 @@ function playNotes(notes, { type = "triangle", gainPeak = 0.14 } = {}) {
       const start = baseTime + note.delay;
       const dur = note.duration;
 
-      osc.type = type;
+      osc.type = note.type || type;
       osc.frequency.setValueAtTime(note.freq, start);
+      if (typeof note.slideTo === "number") {
+        osc.frequency.exponentialRampToValueAtTime(
+          Math.max(40, note.slideTo),
+          start + dur,
+        );
+      }
 
+      const peak = note.volume ?? gainPeak;
       gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.linearRampToValueAtTime(note.volume ?? gainPeak, start + 0.02);
+      gain.gain.linearRampToValueAtTime(peak, start + Math.min(0.018, dur * 0.25));
       gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
 
       osc.connect(gain);
       gain.connect(ctx.destination);
 
       osc.start(start);
-      osc.stop(start + dur + 0.02);
+      osc.stop(start + dur + 0.025);
     }
   } catch {
     // Web Audio failure should never interrupt quiz flow.
@@ -76,60 +83,103 @@ function playNotes(notes, { type = "triangle", gainPeak = 0.14 } = {}) {
 }
 
 /**
- * Play pleasant Web Audio triad chimes when answering correctly.
+ * Play a tiny playful water-drop pop when tapping switches or controls.
+ */
+export function playTapSound() {
+  playNotes(
+    [{ freq: 580, slideTo: 760, delay: 0.0, duration: 0.055, volume: 0.08, type: "sine" }],
+  );
+}
+
+/**
+ * Play a cute 2-note chime for toggle switches (e.g., pinyin / sound on-off).
+ * @param {boolean} active
+ */
+export function playToggleSound(active = true) {
+  if (active) {
+    playNotes([
+      { freq: 587.33, delay: 0.0, duration: 0.08, volume: 0.09, type: "sine" },
+      { freq: 880.0, delay: 0.05, duration: 0.12, volume: 0.1, type: "triangle" },
+    ]);
+    return;
+  }
+  playNotes([
+    { freq: 740.0, delay: 0.0, duration: 0.07, volume: 0.08, type: "sine" },
+    { freq: 523.25, delay: 0.05, duration: 0.1, volume: 0.08, type: "sine" },
+  ]);
+}
+
+/**
+ * Play bubbly music-box chimes when answering correctly.
  * @param {number} streak
  */
 export function playCorrectSound(streak = 1) {
   if (streak >= 3) {
-    playNotes(
-      [
-        { freq: 523.25, delay: 0.0, duration: 0.14 }, // C5
-        { freq: 659.25, delay: 0.08, duration: 0.14 }, // E5
-        { freq: 783.99, delay: 0.16, duration: 0.16 }, // G5
-        { freq: 1046.5, delay: 0.24, duration: 0.28, volume: 0.16 }, // C6
-      ],
-      { type: "triangle" },
-    );
+    // Rainbow combo arpeggio with sparkling octave bell
+    playNotes([
+      { freq: 659.25, delay: 0.0, duration: 0.11, volume: 0.12, type: "triangle" }, // E5
+      { freq: 783.99, delay: 0.06, duration: 0.11, volume: 0.12, type: "triangle" }, // G5
+      { freq: 880.0, delay: 0.12, duration: 0.11, volume: 0.12, type: "triangle" }, // A5
+      { freq: 1046.5, delay: 0.18, duration: 0.14, volume: 0.14, type: "sine" }, // C6
+      { freq: 1318.51, delay: 0.24, duration: 0.26, volume: 0.14, type: "sine" }, // E6
+      { freq: 2093.0, delay: 0.25, duration: 0.22, volume: 0.05, type: "sine" }, // C7 sparkle
+    ]);
     return;
   }
 
-  playNotes(
-    [
-      { freq: 523.25, delay: 0.0, duration: 0.13 }, // C5
-      { freq: 659.25, delay: 0.09, duration: 0.13 }, // E5
-      { freq: 783.99, delay: 0.18, duration: 0.22 }, // G5
-    ],
-    { type: "triangle" },
-  );
+  // Cheerful "ding-dong-bling!" marimba + bell pop
+  playNotes([
+    { freq: 587.33, delay: 0.0, duration: 0.1, volume: 0.12, type: "triangle" }, // D5
+    { freq: 783.99, delay: 0.06, duration: 0.11, volume: 0.13, type: "triangle" }, // G5
+    { freq: 1046.5, delay: 0.13, duration: 0.22, volume: 0.14, type: "sine" }, // C6
+    { freq: 1567.98, delay: 0.14, duration: 0.18, volume: 0.05, type: "sine" }, // G6 sparkle
+  ]);
 }
 
 /**
- * Play a soft, gentle encouraging tone on incorrect answer.
+ * Play a soft, cute bouncy "boing~" encouraging sound on incorrect answer.
  */
 export function playWrongSound() {
-  playNotes(
-    [
-      { freq: 392.0, delay: 0.0, duration: 0.16, volume: 0.09 }, // G4
-      { freq: 329.63, delay: 0.13, duration: 0.24, volume: 0.08 }, // E4
-    ],
-    { type: "sine" },
-  );
+  playNotes([
+    { freq: 392.0, slideTo: 293.66, delay: 0.0, duration: 0.14, volume: 0.09, type: "sine" },
+    { freq: 293.66, slideTo: 329.63, delay: 0.13, duration: 0.18, volume: 0.08, type: "sine" },
+  ]);
 }
 
 /**
- * Play celebration arpeggio on completing a quiz session.
+ * Play a cute music-box badge chime when unlocking a new medal.
  */
-export function playFinishSound() {
-  playNotes(
-    [
-      { freq: 523.25, delay: 0.0, duration: 0.15 },
-      { freq: 659.25, delay: 0.09, duration: 0.15 },
-      { freq: 783.99, delay: 0.18, duration: 0.15 },
-      { freq: 987.77, delay: 0.27, duration: 0.18 },
-      { freq: 1046.5, delay: 0.36, duration: 0.38, volume: 0.17 },
-    ],
-    { type: "triangle" },
-  );
+export function playBadgeSound() {
+  playNotes([
+    { freq: 783.99, delay: 0.0, duration: 0.1, volume: 0.11, type: "sine" },
+    { freq: 1046.5, delay: 0.07, duration: 0.1, volume: 0.12, type: "sine" },
+    { freq: 1318.51, delay: 0.14, duration: 0.12, volume: 0.13, type: "sine" },
+    { freq: 1567.98, delay: 0.21, duration: 0.3, volume: 0.14, type: "triangle" },
+  ]);
+}
+
+/**
+ * Play celebration music-box fanfare on completing a quiz session.
+ * @param {boolean} [great]
+ */
+export function playFinishSound(great = true) {
+  if (great) {
+    playNotes([
+      { freq: 523.25, delay: 0.0, duration: 0.11, volume: 0.12, type: "triangle" },
+      { freq: 659.25, delay: 0.08, duration: 0.11, volume: 0.12, type: "triangle" },
+      { freq: 783.99, delay: 0.16, duration: 0.11, volume: 0.13, type: "triangle" },
+      { freq: 1046.5, delay: 0.24, duration: 0.13, volume: 0.14, type: "sine" },
+      { freq: 783.99, delay: 0.34, duration: 0.09, volume: 0.11, type: "triangle" },
+      { freq: 1046.5, delay: 0.42, duration: 0.34, volume: 0.16, type: "sine" },
+      { freq: 1567.98, delay: 0.43, duration: 0.3, volume: 0.07, type: "sine" },
+    ]);
+    return;
+  }
+  playNotes([
+    { freq: 523.25, delay: 0.0, duration: 0.12, volume: 0.11, type: "sine" },
+    { freq: 659.25, delay: 0.09, duration: 0.12, volume: 0.12, type: "sine" },
+    { freq: 783.99, delay: 0.18, duration: 0.26, volume: 0.13, type: "triangle" },
+  ]);
 }
 
 const CONFETTI_COLORS = [
@@ -282,14 +332,16 @@ export function showFloatingStar(text, anchorEl = null) {
   const popup = el("div", { className: "floating-star-toast", text });
 
   let left = window.innerWidth * 0.5;
-  let top = window.innerHeight * 0.28;
+  let top = Math.max(24, window.innerHeight * 0.14);
   if (anchorEl && typeof anchorEl.getBoundingClientRect === "function") {
     const rect = anchorEl.getBoundingClientRect();
     if (rect.width > 0 || rect.height > 0) {
       left = rect.left + rect.width / 2;
-      top = Math.max(70, rect.top - 10);
+      top = Math.max(16, rect.top - 12);
     }
   }
+  const safeMargin = Math.min(110, window.innerWidth * 0.28);
+  left = Math.max(safeMargin, Math.min(window.innerWidth - safeMargin, left));
 
   popup.style.left = `${left}px`;
   popup.style.top = `${top}px`;

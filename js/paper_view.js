@@ -1,4 +1,4 @@
-import { downloadPaperPdf, generatePaper } from "./api.js?v=851da30480";
+import { downloadPaperPdf, generatePaper } from "./api.js?v=f77d4cfefe";
 import {
   buildDefaultPaperTitle,
   buildPaperPayload,
@@ -12,7 +12,7 @@ import {
   subscribePinyinChange,
   syncArithmeticPresentationPaper,
   triggerBrowserDownload,
-} from "./utils.js?v=851da30480";
+} from "./utils.js?v=f77d4cfefe";
 
 const A4_PREVIEW_NATURAL_WIDTH = 824;
 const A4_PREVIEW_NATURAL_HEIGHT = 1160;
@@ -442,12 +442,12 @@ export function mountPaperView(container, appState, options = {}) {
 
   function syncToolbarState() {
     const hasPaper = Boolean(state.currentPaper && state.previewHtml);
-    const pdfUnavailable = hasPaper && !state.pdfAvailable;
+    const pdfUnavailable = !state.pdfAvailable;
     generateBtn.disabled = state.isGenerating;
     generateBtn.textContent = state.isGenerating ? "⏳ 正在组卷排版..." : "✨ 生成新试卷";
 
     fullscreenPreviewBtn.disabled = !hasPaper || state.isGenerating;
-    downloadPdfBtn.classList.toggle("is-hidden", pdfUnavailable);
+    downloadPdfBtn.classList.toggle("is-hidden", !hasPaper || pdfUnavailable);
     downloadPdfBtn.disabled = !hasPaper || state.isGenerating || state.isDownloading || pdfUnavailable;
     downloadPdfBtn.textContent = state.isDownloading ? "⏳ 正在生成 PDF..." : "⬇️ 导出 PDF";
 
@@ -494,7 +494,7 @@ export function mountPaperView(container, appState, options = {}) {
     if (!state.pdfAvailable) {
       setBannerMessage(
         previewFallbackBox,
-        "💡 当前环境未检测到 Edge / Chrome 无头浏览器，导出时可直接使用「🖨️ 浏览器打印」并选择「另存为 PDF」。",
+        "💡 当前环境不支持直接导出 PDF，请直接使用右上角「🖨️ 打印 / 另存为 PDF」并在系统打印窗口中选择「另存为 PDF」，或点「🔍 全屏查看」阅读。",
       );
     } else {
       setBannerMessage(previewFallbackBox, "");
@@ -715,7 +715,7 @@ export function mountPaperView(container, appState, options = {}) {
     }
 
     const subjects = ["all", ...(appState?.meta?.subjects || ["chinese", "math", "english", "science", "morality"])];
-    const grid = el("div", { className: "chip-grid chip-grid-3" });
+    const grid = el("div", { className: "chip-grid chip-grid-3 paper-subject-grid" });
     for (const subj of subjects) {
       const label =
         state.mode === "wrong_book" && subj === "all"

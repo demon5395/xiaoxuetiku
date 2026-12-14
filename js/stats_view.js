@@ -1,5 +1,5 @@
-import { fetchStats } from "./api.js?v=851da30480";
-import { mountBackupCard } from "./pages_ui.js?v=851da30480";
+import { fetchStats } from "./api.js?v=f77d4cfefe";
+import { mountBackupCard } from "./pages_ui.js?v=f77d4cfefe";
 import {
   clearChildren,
   el,
@@ -9,7 +9,7 @@ import {
   getDifficultyLabel,
   getSubjectIcon,
   getSubjectLabel,
-} from "./utils.js?v=851da30480";
+} from "./utils.js?v=f77d4cfefe";
 
 const ORDERED_SUBJECTS = ["chinese", "math", "english", "science", "morality"];
 

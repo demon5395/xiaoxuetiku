@@ -3,8 +3,8 @@ import {
   importBackupData,
   retryEngineLoad,
   subscribeEngineStatus,
-} from "./api.js?v=851da30480";
-import { clearChildren, el, triggerBrowserDownload } from "./utils.js?v=851da30480";
+} from "./api.js?v=f77d4cfefe";
+import { clearChildren, el, triggerBrowserDownload } from "./utils.js?v=f77d4cfefe";
 
 export function mountStaticEngineStatusBanner(mainContainer) {
   const parent = mainContainer?.parentElement;

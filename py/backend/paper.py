@@ -1174,11 +1174,20 @@ ruby {
 }
 
 rt {
-  font-size: 0.56em;
+  font-size: 0.54em;
   line-height: 1.1;
+  padding: 0 0.08em;
   color: #475569;
   font-weight: 500;
   user-select: none;
+}
+
+.paper-sheet.has-pinyin .section-grid {
+  gap: 12px 14px;
+}
+
+.paper-sheet.has-pinyin .question-item {
+  padding: 7px 2px;
 }
 
 .paper-sheet.has-pinyin .question-prompt,
@@ -1187,7 +1196,7 @@ rt {
 .paper-sheet.has-pinyin .expl-body,
 .paper-sheet.has-pinyin .answer-key-item,
 .paper-sheet.has-pinyin .arith-expr {
-  line-height: 2.15;
+  line-height: 2.3;
 }
 """.strip()
 

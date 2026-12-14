@@ -1,10 +1,10 @@
-import { fetchMeta, generateQuiz } from "./api.js?v=851da30480";
-import { mountStaticEngineStatusBanner } from "./pages_ui.js?v=851da30480";
-import { isMuted, toggleMute } from "./feedback.js?v=851da30480";
-import { createMascotWidget } from "./mascot.js?v=851da30480";
-import { mountPaperView } from "./paper_view.js?v=851da30480";
-import { mountQuizView } from "./quiz_view.js?v=851da30480";
-import { mountStatsView } from "./stats_view.js?v=851da30480";
+import { fetchMeta, generateQuiz } from "./api.js?v=f77d4cfefe";
+import { mountStaticEngineStatusBanner } from "./pages_ui.js?v=f77d4cfefe";
+import { isMuted, playToggleSound, toggleMute } from "./feedback.js?v=f77d4cfefe";
+import { createMascotWidget } from "./mascot.js?v=f77d4cfefe";
+import { mountPaperView } from "./paper_view.js?v=f77d4cfefe";
+import { mountQuizView } from "./quiz_view.js?v=f77d4cfefe";
+import { mountStatsView } from "./stats_view.js?v=f77d4cfefe";
 import {
   clearChildren,
   el,
@@ -15,8 +15,8 @@ import {
   setPinyinEnabled,
   subscribePinyinChange,
   triggerPopAnimation,
-} from "./utils.js?v=851da30480";
-import { mountWrongBookView } from "./wrong_book_view.js?v=851da30480";
+} from "./utils.js?v=f77d4cfefe";
+import { mountWrongBookView } from "./wrong_book_view.js?v=f77d4cfefe";
 
 const DIFFICULTY_OPTIONS = [
   { value: "basic", label: "基础巩固", desc: "紧扣课本基础" },
@@ -418,15 +418,19 @@ function init() {
 
   if (pinyinBtnEl) {
     pinyinBtnEl.addEventListener("click", () => {
-      setPinyinEnabled(!isPinyinEnabled());
+      const next = setPinyinEnabled(!isPinyinEnabled());
       updatePinyinButton();
+      playToggleSound(next);
     });
   }
 
   if (muteBtnEl) {
     muteBtnEl.addEventListener("click", () => {
-      toggleMute();
+      const muted = toggleMute();
       updateMuteButton();
+      if (!muted) {
+        playToggleSound(true);
+      }
     });
   }
 
