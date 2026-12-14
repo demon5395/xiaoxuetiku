@@ -872,6 +872,15 @@ export function mountQuizView(
           syncActiveQuestionPinyin();
         }
 
+        if (
+          autoAdvanceMs === 0 &&
+          typeof window !== "undefined" &&
+          window.innerWidth <= 720 &&
+          typeof feedbackBox.scrollIntoView === "function"
+        ) {
+          feedbackBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+
         if (autoAdvanceMs > 0) {
           const nextBtn = feedbackBox.querySelector(".js-next-question-btn");
           autoAdvanceTimer = setTimeout(() => {
