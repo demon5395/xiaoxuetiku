@@ -1,10 +1,10 @@
-import { fetchMeta, generateQuiz } from "./api.js";
-import { mountStaticEngineStatusBanner } from "./pages_ui.js";
-import { isMuted, toggleMute } from "./feedback.js";
-import { createMascotWidget } from "./mascot.js";
-import { mountPaperView } from "./paper_view.js";
-import { mountQuizView } from "./quiz_view.js";
-import { mountStatsView } from "./stats_view.js";
+import { fetchMeta, generateQuiz } from "./api.js?v=2051548fcb";
+import { mountStaticEngineStatusBanner } from "./pages_ui.js?v=2051548fcb";
+import { isMuted, toggleMute } from "./feedback.js?v=2051548fcb";
+import { createMascotWidget } from "./mascot.js?v=2051548fcb";
+import { mountPaperView } from "./paper_view.js?v=2051548fcb";
+import { mountQuizView } from "./quiz_view.js?v=2051548fcb";
+import { mountStatsView } from "./stats_view.js?v=2051548fcb";
 import {
   clearChildren,
   el,
@@ -15,8 +15,8 @@ import {
   setPinyinEnabled,
   subscribePinyinChange,
   triggerPopAnimation,
-} from "./utils.js";
-import { mountWrongBookView } from "./wrong_book_view.js";
+} from "./utils.js?v=2051548fcb";
+import { mountWrongBookView } from "./wrong_book_view.js?v=2051548fcb";
 
 const DIFFICULTY_OPTIONS = [
   { value: "basic", label: "基础巩固", desc: "紧扣课本基础" },

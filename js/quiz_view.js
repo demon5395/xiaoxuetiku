@@ -3,15 +3,15 @@ import {
   finishQuizSession,
   submitQuizAnswer,
   submitRetryAnswer,
-} from "./api.js";
+} from "./api.js?v=2051548fcb";
 import {
   launchCelebration,
   playCorrectSound,
   playFinishSound,
   playWrongSound,
   showFloatingStar,
-} from "./feedback.js";
-import { createMascotWidget } from "./mascot.js";
+} from "./feedback.js?v=2051548fcb";
+import { createMascotWidget } from "./mascot.js?v=2051548fcb";
 import {
   clearChildren,
   createClockFigure,
@@ -27,9 +27,10 @@ import {
   isPinyinEnabled,
   pickPraiseMessage,
   renderRubyContent,
+  setPinyinEnabled,
   subscribePinyinChange,
   triggerPopAnimation,
-} from "./utils.js";
+} from "./utils.js?v=2051548fcb";
 
 const OPTION_LETTERS = ["A", "B", "C", "D"];
 
@@ -570,6 +571,7 @@ export function mountQuizView(
   }
 
   const unsubscribePinyin = subscribePinyinChange(() => {
+    updateQuizPinyinButton();
     if (!root.isConnected || !activeQuestionView) return;
     syncActiveQuestionPinyin();
   });
@@ -593,6 +595,24 @@ export function mountQuizView(
   const timerBadge = el("span", { className: "pill pill-timer", text: "⏱ 00:00" });
   const sessionStarsBadge = el("span", { className: "pill pill-star", text: "本场 +0 ⭐" });
   const streakBadge = el("span", { className: "pill pill-streak is-hidden", text: "🔥 连对 0 题" });
+  const quizPinyinBtn = el("button", {
+    type: "button",
+    className: "btn btn-mute btn-pinyin quiz-pinyin-btn",
+    "aria-pressed": "false",
+    text: "📖 注音",
+    onclick: () => {
+      setPinyinEnabled(!isPinyinEnabled());
+      updateQuizPinyinButton();
+    },
+  });
+
+  function updateQuizPinyinButton() {
+    const enabled = isPinyinEnabled();
+    quizPinyinBtn.textContent = enabled ? "📖 注音开" : "📖 注音关";
+    quizPinyinBtn.setAttribute("aria-pressed", enabled ? "true" : "false");
+    quizPinyinBtn.classList.toggle("is-active", enabled);
+  }
+  updateQuizPinyinButton();
 
   function updateElapsedTimerDisplay() {
     elapsedSeconds = Math.max(0, Math.floor((Date.now() - quizStartedAt) / 1000));
@@ -608,27 +628,17 @@ export function mountQuizView(
   }, 1000);
 
   const headerBar = el("div", { className: "card quiz-topbar" }, [
-    el("div", { className: "quiz-topbar-row" }, [
-      el("button", {
-        type: "button",
-        className: "btn btn-ghost btn-sm",
-        text: isRetry ? "← 返回错题本" : "← 退出练习",
-        onclick: () => (isRetry ? onOpenWrongBook?.() : onBackHome?.()),
-      }),
-      el("div", { className: "quiz-topbar-badges" }, [
-        el("span", {
-          className: isRetry ? "pill pill-retry" : "pill pill-mode",
-          text: isRetry ? "🛡️ 错题攻克重练" : "🎯 闯关练习中",
-        }),
-        timerBadge,
-        sessionStarsBadge,
-        streakBadge,
-      ]),
-    ]),
+    el("button", {
+      type: "button",
+      className: "btn btn-ghost btn-sm quiz-back-btn",
+      text: "← 返回",
+      onclick: () => (isRetry ? onOpenWrongBook?.() : onBackHome?.()),
+    }),
     el("div", { className: "quiz-progress-row" }, [
       progressText,
       el("div", { className: "progress-track" }, [progressFill]),
     ]),
+    quizPinyinBtn,
   ]);
 
   const mascot = createMascotWidget({
@@ -640,11 +650,14 @@ export function mountQuizView(
   });
 
   const questionCard = el("div", { className: "card quiz-question-card" });
-  const root = el("div", { className: "quiz-layout" }, [
+  const root = el("div", { className: "quiz-layout is-answering" }, [
     headerBar,
     mascot.el,
     questionCard,
   ]);
+  if (typeof document !== "undefined" && document.body?.classList) {
+    document.body.classList.add("is-quiz-mode");
+  }
   container.appendChild(root);
 
   let activeOptionActions = [];
@@ -699,7 +712,7 @@ export function mountQuizView(
   function updateProgressHeader() {
     const total = questions.length;
     const displayStep = Math.min(currentIndex + 1, total);
-    progressText.textContent = `第 ${displayStep} / ${total} 题`;
+    progressText.textContent = `${displayStep} / ${total}`;
     const pct = Math.round(((currentIndex + (isGraded ? 1 : 0)) / total) * 100);
     progressFill.style.width = `${pct}%`;
     sessionStarsBadge.textContent = `本场 +${sessionStars} ⭐`;
@@ -852,42 +865,46 @@ export function mountQuizView(
           }
         }
 
-        const feedbackBox = buildFeedbackBox({
-          res,
-          isRetry,
-          isLast,
-          autoAdvanceMs,
-          onNext: advanceToNext,
-        });
         clearChildren(feedbackSlot);
-        feedbackSlot.appendChild(feedbackBox);
-
-        if (activeQuestionView && activeQuestionView.renderToken === renderToken) {
-          activeQuestionView.feedback = {
-            answerEl: feedbackBox.querySelector(".feedback-answer-text"),
-            answerText: res.correct_answer || "",
-            explanationEl: feedbackBox.querySelector(".feedback-explanation-text"),
-            explanationText: res.explanation || "",
-          };
-          syncActiveQuestionPinyin();
-        }
-
-        if (
-          autoAdvanceMs === 0 &&
-          typeof window !== "undefined" &&
-          window.innerWidth <= 720 &&
-          typeof feedbackBox.scrollIntoView === "function"
-        ) {
-          feedbackBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
-        }
-
         if (autoAdvanceMs > 0) {
-          const nextBtn = feedbackBox.querySelector(".js-next-question-btn");
+          feedbackSlot.appendChild(
+            el("div", {
+              className: "quiz-auto-flash",
+              text: isLast ? "🌟 答对啦！正在打开成绩单..." : "🌟 答对啦！自动进入下一题...",
+            }),
+          );
           autoAdvanceTimer = setTimeout(() => {
             autoAdvanceTimer = null;
             if (!root.isConnected || !isGraded || isAdvancing) return;
-            advanceToNext(nextBtn);
+            advanceToNext(null);
           }, autoAdvanceMs);
+        } else {
+          const feedbackBox = buildFeedbackBox({
+            res,
+            isRetry,
+            isLast,
+            autoAdvanceMs: 0,
+            onNext: advanceToNext,
+          });
+          feedbackSlot.appendChild(feedbackBox);
+
+          if (activeQuestionView && activeQuestionView.renderToken === renderToken) {
+            activeQuestionView.feedback = {
+              answerEl: feedbackBox.querySelector(".feedback-answer-text"),
+              answerText: res.correct_answer || "",
+              explanationEl: feedbackBox.querySelector(".feedback-explanation-text"),
+              explanationText: res.explanation || "",
+            };
+            syncActiveQuestionPinyin();
+          }
+
+          if (
+            typeof window !== "undefined" &&
+            window.innerWidth <= 720 &&
+            typeof feedbackBox.scrollIntoView === "function"
+          ) {
+            feedbackBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          }
         }
       } catch (err) {
         isSubmitting = false;
@@ -926,6 +943,10 @@ export function mountQuizView(
 
   async function showSummary() {
     activeQuestionView = null;
+    root.classList.remove("is-answering");
+    if (typeof document !== "undefined" && document.body?.classList) {
+      document.body.classList.remove("is-quiz-mode");
+    }
     cancelAutoAdvance();
     updateElapsedTimerDisplay();
     stopElapsedTimer();
@@ -1002,6 +1023,9 @@ export function mountQuizView(
 
   return () => {
     activeQuestionView = null;
+    if (typeof document !== "undefined" && document.body?.classList) {
+      document.body.classList.remove("is-quiz-mode");
+    }
     unsubscribePinyin();
     cancelAutoAdvance();
     stopElapsedTimer();

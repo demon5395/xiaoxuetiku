@@ -474,7 +474,7 @@ export function formatDateTime(isoStr) {
   return isoStr.slice(0, 16).replace("T", " ");
 }
 
-export const AUTO_ADVANCE_DELAY_MS = 1200;
+export const AUTO_ADVANCE_DELAY_MS = 650;
 
 /**
  * Determine auto-advance delay after grading an answer.

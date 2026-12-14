@@ -5,7 +5,7 @@ import {
   importBackupData,
   retryEngineLoad,
   subscribeEngineStatus,
-} from "./pyodide_bridge.js";
+} from "./pyodide_bridge.js?v=2051548fcb";
 
 function buildWrongBookQueryString(filters = {}) {
   if (!filters || typeof filters !== "object") {
