@@ -1,4 +1,4 @@
-import { downloadPaperPdf, generatePaper } from "./api.js?v=2051548fcb";
+import { downloadPaperPdf, generatePaper } from "./api.js?v=851da30480";
 import {
   buildDefaultPaperTitle,
   buildPaperPayload,
@@ -12,7 +12,7 @@ import {
   subscribePinyinChange,
   syncArithmeticPresentationPaper,
   triggerBrowserDownload,
-} from "./utils.js?v=2051548fcb";
+} from "./utils.js?v=851da30480";
 
 const A4_PREVIEW_NATURAL_WIDTH = 824;
 const A4_PREVIEW_NATURAL_HEIGHT = 1160;
@@ -229,6 +229,8 @@ export function mountPaperView(container, appState, options = {}) {
   let requestSeq = 0;
   let titleDebounceTimer = null;
   let disposed = false;
+  let previewContentHeight = A4_PREVIEW_NATURAL_HEIGHT;
+  let activeFullscreenModal = null;
 
   const modeTabsRow = el("div", { className: "paper-mode-tabs", role: "tablist" });
   const modeDescText = el("p", { className: "paper-mode-desc" });
@@ -305,6 +307,12 @@ export function mountPaperView(container, appState, options = {}) {
     className: "pill pill-mode",
     text: "尚未生成试卷",
   });
+  const fullscreenPreviewBtn = el("button", {
+    type: "button",
+    className: "btn btn-ghost",
+    disabled: true,
+    text: "🔍 全屏查看",
+  });
   const downloadPdfBtn = el("button", {
     type: "button",
     className: "btn btn-secondary",
@@ -350,7 +358,11 @@ export function mountPaperView(container, appState, options = {}) {
   const previewCard = el("section", { className: "card paper-preview-card" }, [
     el("div", { className: "paper-preview-toolbar" }, [
       previewMetaPill,
-      el("div", { className: "paper-toolbar-actions" }, [downloadPdfBtn, printBtn]),
+      el("div", { className: "paper-toolbar-actions" }, [
+        fullscreenPreviewBtn,
+        downloadPdfBtn,
+        printBtn,
+      ]),
     ]),
     previewWarningBox,
     previewFallbackBox,
@@ -364,6 +376,18 @@ export function mountPaperView(container, appState, options = {}) {
   ]);
   container.appendChild(root);
 
+  function measurePreviewIframeHeight() {
+    try {
+      const doc = previewIframe.contentDocument;
+      if (!doc) return A4_PREVIEW_NATURAL_HEIGHT;
+      const docHeight = doc.documentElement?.scrollHeight || 0;
+      const bodyHeight = doc.body?.scrollHeight || 0;
+      return Math.max(A4_PREVIEW_NATURAL_HEIGHT, docHeight, bodyHeight);
+    } catch {
+      return A4_PREVIEW_NATURAL_HEIGHT;
+    }
+  }
+
   function updatePreviewScale() {
     if (disposed || !root.isConnected || previewViewport.classList.contains("is-hidden")) {
       return;
@@ -371,18 +395,25 @@ export function mountPaperView(container, appState, options = {}) {
     const stageWidth = previewStage.clientWidth;
     if (!stageWidth) return;
     const availableWidth = Math.max(120, stageWidth - 24);
+    const naturalHeight = Math.max(A4_PREVIEW_NATURAL_HEIGHT, previewContentHeight);
     const { scale, width, height } = computeA4PreviewLayout(
       availableWidth,
       A4_PREVIEW_NATURAL_WIDTH,
-      A4_PREVIEW_NATURAL_HEIGHT,
+      naturalHeight,
     );
     previewViewport.style.width = `${width}px`;
     previewViewport.style.height = `${height}px`;
     previewIframe.style.width = `${A4_PREVIEW_NATURAL_WIDTH}px`;
-    previewIframe.style.height = `${A4_PREVIEW_NATURAL_HEIGHT}px`;
+    previewIframe.style.height = `${naturalHeight}px`;
     previewIframe.style.transformOrigin = "top left";
     previewIframe.style.transform = `scale(${scale})`;
   }
+
+  previewIframe.addEventListener("load", () => {
+    if (disposed || !root.isConnected) return;
+    previewContentHeight = measurePreviewIframeHeight();
+    updatePreviewScale();
+  });
 
   const resizeObserver =
     typeof ResizeObserver === "function"
@@ -411,13 +442,18 @@ export function mountPaperView(container, appState, options = {}) {
 
   function syncToolbarState() {
     const hasPaper = Boolean(state.currentPaper && state.previewHtml);
+    const pdfUnavailable = hasPaper && !state.pdfAvailable;
     generateBtn.disabled = state.isGenerating;
     generateBtn.textContent = state.isGenerating ? "⏳ 正在组卷排版..." : "✨ 生成新试卷";
 
-    downloadPdfBtn.disabled = !hasPaper || state.isGenerating || state.isDownloading;
+    fullscreenPreviewBtn.disabled = !hasPaper || state.isGenerating;
+    downloadPdfBtn.classList.toggle("is-hidden", pdfUnavailable);
+    downloadPdfBtn.disabled = !hasPaper || state.isGenerating || state.isDownloading || pdfUnavailable;
     downloadPdfBtn.textContent = state.isDownloading ? "⏳ 正在生成 PDF..." : "⬇️ 导出 PDF";
 
     printBtn.disabled = !hasPaper || state.isGenerating;
+    printBtn.textContent = pdfUnavailable ? "🖨️ 打印 / 另存为 PDF" : "🖨️ 浏览器打印";
+    printBtn.className = pdfUnavailable ? "btn btn-secondary" : "btn btn-ghost";
 
     if (hasPaper) {
       previewMetaPill.textContent = `已生成 ${state.questionCount} 题 · A4 预览就绪`;
@@ -445,6 +481,7 @@ export function mountPaperView(container, appState, options = {}) {
     emptyPreviewCard.classList.add("is-hidden");
     previewViewport.classList.remove("is-hidden");
     previewIframe.classList.remove("is-hidden");
+    previewContentHeight = A4_PREVIEW_NATURAL_HEIGHT;
     previewIframe.srcdoc = state.previewHtml;
     updatePreviewScale();
     if (typeof requestAnimationFrame === "function") {
@@ -1088,6 +1125,90 @@ export function mountPaperView(container, appState, options = {}) {
     }
   });
 
+  function closeFullscreenPreview() {
+    if (activeFullscreenModal) {
+      activeFullscreenModal.remove();
+      activeFullscreenModal = null;
+    }
+  }
+
+  function openFullscreenPreview() {
+    if (!state.previewHtml) return;
+    closeFullscreenPreview();
+
+    let mobileReflow = typeof window !== "undefined" ? window.innerWidth <= 860 : false;
+    const modalIframe = el("iframe", {
+      className: "paper-fullscreen-iframe",
+      title: "试卷与答案全屏阅读",
+      sandbox: "allow-same-origin allow-modals",
+    });
+
+    function syncModalReflowCss() {
+      try {
+        const doc = modalIframe.contentDocument;
+        if (!doc || !doc.head) return;
+        const existing = doc.getElementById("mobile-reflow-style");
+        if (mobileReflow) {
+          if (!existing) {
+            const styleEl = doc.createElement("style");
+            styleEl.id = "mobile-reflow-style";
+            styleEl.textContent = [
+              "@media screen {",
+              "  body { padding: 8px !important; font-size: 14px !important; background: #ffffff !important; }",
+              "  .paper-sheet { width: 100% !important; min-height: auto !important; padding: 14px 12px !important; box-shadow: none !important; box-sizing: border-box !important; }",
+              "  .section-grid.cols-3, .section-grid.cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }",
+              "}",
+            ].join("\n");
+            doc.head.appendChild(styleEl);
+          }
+        } else if (existing) {
+          existing.remove();
+        }
+      } catch {
+        // Ignore cross-origin/frame errors cleanly.
+      }
+    }
+
+    const modeToggleBtn = el("button", {
+      type: "button",
+      className: "btn btn-ghost btn-sm",
+      text: mobileReflow ? "📄 切换 A4 原宽" : "📱 适应手机阅读",
+      onclick: () => {
+        mobileReflow = !mobileReflow;
+        modeToggleBtn.textContent = mobileReflow ? "📄 切换 A4 原宽" : "📱 适应手机阅读";
+        modalIframe.classList.toggle("is-a4-width", !mobileReflow);
+        syncModalReflowCss();
+      },
+    });
+    if (!mobileReflow) {
+      modalIframe.classList.add("is-a4-width");
+    }
+
+    modalIframe.addEventListener("load", syncModalReflowCss);
+    modalIframe.srcdoc = state.previewHtml;
+
+    const modal = el("div", { className: "paper-fullscreen-modal", role: "dialog", "aria-modal": "true" }, [
+      el("div", { className: "paper-fullscreen-bar" }, [
+        el("strong", { className: "paper-fullscreen-title", text: "📄 试卷与答案全屏阅读" }),
+        el("div", { className: "paper-fullscreen-actions" }, [
+          modeToggleBtn,
+          el("button", {
+            type: "button",
+            className: "btn btn-primary btn-sm",
+            text: "✕ 关闭",
+            onclick: closeFullscreenPreview,
+          }),
+        ]),
+      ]),
+      el("div", { className: "paper-fullscreen-body" }, [modalIframe]),
+    ]);
+
+    document.body.appendChild(modal);
+    activeFullscreenModal = modal;
+  }
+
+  fullscreenPreviewBtn.addEventListener("click", openFullscreenPreview);
+
   printBtn.addEventListener("click", () => {
     if (!state.previewHtml) return;
     const ok = printPreviewIframe(previewIframe);
@@ -1105,6 +1226,7 @@ export function mountPaperView(container, appState, options = {}) {
   return () => {
     disposed = true;
     requestSeq += 1;
+    closeFullscreenPreview();
     unsubscribePinyin();
     if (resizeObserver) {
       resizeObserver.disconnect();

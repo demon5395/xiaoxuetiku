@@ -290,7 +290,11 @@ def build_paper_document(
             default_title = f"{grade_label}{subj_label}人教版课本巩固练习卷"
             default_subtitle = f"人教版同步核心知识巩固 · {diff_label} · 共 {len(questions)} 题"
         else:
-            default_title = f"{grade_label}{subj_label}综合练习卷"
+            default_title = (
+                f"{grade_label}全科综合练习卷"
+                if subject == "all"
+                else f"{grade_label}{subj_label}综合练习卷"
+            )
             default_subtitle = f"难度：{diff_label} · 共 {len(questions)} 题"
 
         doc = {

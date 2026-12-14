@@ -3,15 +3,15 @@ import {
   finishQuizSession,
   submitQuizAnswer,
   submitRetryAnswer,
-} from "./api.js?v=2051548fcb";
+} from "./api.js?v=851da30480";
 import {
   launchCelebration,
   playCorrectSound,
   playFinishSound,
   playWrongSound,
   showFloatingStar,
-} from "./feedback.js?v=2051548fcb";
-import { createMascotWidget } from "./mascot.js?v=2051548fcb";
+} from "./feedback.js?v=851da30480";
+import { createMascotWidget } from "./mascot.js?v=851da30480";
 import {
   clearChildren,
   createClockFigure,
@@ -30,7 +30,7 @@ import {
   setPinyinEnabled,
   subscribePinyinChange,
   triggerPopAnimation,
-} from "./utils.js?v=2051548fcb";
+} from "./utils.js?v=851da30480";
 
 const OPTION_LETTERS = ["A", "B", "C", "D"];
 
@@ -478,6 +478,7 @@ export function mountQuizView(
 
   let currentIndex = 0;
   let currentStreak = 0;
+  let answeredCount = 0;
   let sessionStars = 0;
   let lastRenderedSessionStars = 0;
   let isSubmitting = false;
@@ -632,7 +633,22 @@ export function mountQuizView(
       type: "button",
       className: "btn btn-ghost btn-sm quiz-back-btn",
       text: "← 返回",
-      onclick: () => (isRetry ? onOpenWrongBook?.() : onBackHome?.()),
+      onclick: () => {
+        if (
+          answeredCount > 0 &&
+          root.classList.contains("is-answering") &&
+          typeof window !== "undefined" &&
+          typeof window.confirm === "function" &&
+          !window.confirm(`当前已作答 ${answeredCount} 题尚未结算，确定退出吗？`)
+        ) {
+          return;
+        }
+        if (isRetry) {
+          onOpenWrongBook?.();
+        } else {
+          onBackHome?.();
+        }
+      },
     }),
     el("div", { className: "quiz-progress-row" }, [
       progressText,
@@ -824,6 +840,7 @@ export function mountQuizView(
 
         isGraded = true;
         isSubmitting = false;
+        answeredCount += 1;
         if (!root.isConnected) return;
 
         sessionStars += Number(res.stars_earned || 0);
@@ -944,6 +961,7 @@ export function mountQuizView(
   async function showSummary() {
     activeQuestionView = null;
     root.classList.remove("is-answering");
+    quizPinyinBtn.classList.add("is-hidden");
     if (typeof document !== "undefined" && document.body?.classList) {
       document.body.classList.remove("is-quiz-mode");
     }

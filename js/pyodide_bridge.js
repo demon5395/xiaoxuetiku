@@ -88,7 +88,7 @@ export function createPyodideBridge({
     if (typeof WorkerCtor !== "function") {
       throw new Error("当前浏览器不支持 Web Worker，无法启动离线引擎。");
     }
-    const workerUrl = new URL("./js/pyodide_worker.js?v=2051548fcb", appBaseUrl).href;
+    const workerUrl = new URL("./js/pyodide_worker.js?v=851da30480", appBaseUrl).href;
     const instance = new WorkerCtor(workerUrl);
 
     instance.onmessage = (event) => {

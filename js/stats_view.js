@@ -1,5 +1,5 @@
-import { fetchStats } from "./api.js?v=2051548fcb";
-import { mountBackupCard } from "./pages_ui.js?v=2051548fcb";
+import { fetchStats } from "./api.js?v=851da30480";
+import { mountBackupCard } from "./pages_ui.js?v=851da30480";
 import {
   clearChildren,
   el,
@@ -9,7 +9,7 @@ import {
   getDifficultyLabel,
   getSubjectIcon,
   getSubjectLabel,
-} from "./utils.js?v=2051548fcb";
+} from "./utils.js?v=851da30480";
 
 const ORDERED_SUBJECTS = ["chinese", "math", "english", "science", "morality"];
 
@@ -118,8 +118,10 @@ function renderStats(container, stats) {
     badgeGrid,
   ]);
 
-  // Recent 10 normal sessions
-  const recent = Array.isArray(stats.recent_sessions) ? stats.recent_sessions : [];
+  // Recent 10 normal sessions (exclude 0-answered abandoned starts)
+  const recent = (Array.isArray(stats.recent_sessions) ? stats.recent_sessions : []).filter(
+    (s) => Number(s?.answered_count || 0) > 0,
+  );
   const historyBody =
     recent.length === 0
       ? el("div", { className: "empty-inline", text: "还没有常规练习记录，快去首页开启第一次闯关吧！" })

@@ -303,7 +303,7 @@ export function buildDefaultPaperTitle(config = {}) {
   if (mode === "textbook") {
     return `${gradeLabel}${subjLabel}人教版课本巩固练习卷`;
   }
-  return `${gradeLabel}${subjLabel}综合练习卷`;
+  return subjKey === "all" ? `${gradeLabel}全科综合练习卷` : `${gradeLabel}${subjLabel}综合练习卷`;
 }
 
 /**
