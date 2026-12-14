@@ -8,14 +8,7 @@ import re
 from typing import Any, Callable
 from urllib.parse import parse_qs
 
-from backend.generator import generate_quiz
 from backend.models import SUBJECTS
-from backend.paper import (
-    build_paper_document,
-    render_paper_html,
-    validate_paper_document,
-)
-from backend.pinyin_annotator import annotate_question
 
 try:
     from scripts.pages_runtime.db_static import QuizRepository
@@ -91,6 +84,12 @@ def init_app(state_json: str = "") -> str:
     _repo.init_db()
     _repo.load_state(state_json or "")
     return _repo.export_state()
+
+
+def warm_modules() -> bool:
+    """Pre-import heavier quiz generator modules in background after boot."""
+    import backend.generator  # noqa: F401
+    return True
 
 
 def export_backup_json() -> str:
@@ -287,6 +286,7 @@ def _post_quiz_generate(repo: QuizRepository, payload: dict[str, Any]) -> tuple[
     count = _validate_count(payload["count"])
     olympiad_ratio = _validate_olympiad_ratio(payload["olympiad_ratio"])
     assert grade is not None and subject is not None
+    from backend.generator import generate_quiz
 
     questions = generate_quiz(
         grade=grade,
@@ -372,6 +372,12 @@ def _post_wrong_book_delete(repo: QuizRepository, payload: dict[str, Any]) -> tu
 
 
 def _post_paper_generate(repo: QuizRepository, payload: dict[str, Any]) -> tuple[dict[str, Any], bool]:
+    from backend.paper import (
+        build_paper_document,
+        render_paper_html,
+        validate_paper_document,
+    )
+
     if "paper" in payload:
         raw_paper = payload["paper"]
         if not isinstance(raw_paper, dict):
@@ -394,6 +400,8 @@ def _post_paper_generate(repo: QuizRepository, payload: dict[str, Any]) -> tuple
 
 
 def _post_pinyin_annotate(_repo: QuizRepository, payload: dict[str, Any]) -> tuple[dict[str, Any], bool]:
+    from backend.pinyin_annotator import annotate_question
+
     _require_fields(payload, ("items",))
     raw_items = payload.get("items")
     if not isinstance(raw_items, list) or len(raw_items) == 0:

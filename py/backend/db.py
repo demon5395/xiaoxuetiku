@@ -11,14 +11,21 @@ from pathlib import Path
 from typing import Any
 import uuid
 
-from backend.grader import grade_answer
 from backend.models import SUBJECTS, validate_question
-from backend.subjects.math_olympiad import OLYMPIAD_TOPICS
 
 SCHEMA_VERSION = 1
 _MAX_RECENT_SESSIONS = 50
 _MAX_ACTIVE_SESSIONS = 10
 _MAX_DAILY_BUCKETS = 30
+
+_OLYMPIAD_TOPICS: dict[int, list[str]] = {
+    1: ["找规律填数", "排队问题", "移多补少"],
+    2: ["图形等量代换", "倒推还原问题", "锯木头与敲钟间隔问题"],
+    3: ["和差问题", "和倍与差倍问题", "植树问题", "周期余数问题"],
+    4: ["鸡兔同笼", "盈亏问题", "等差数列", "容斥原理"],
+    5: ["相遇与追及问题", "火车过桥与流水行船", "整除特征判断", "牛吃草基础问题"],
+    6: ["工程问题", "浓度与利润率问题", "抽屉原理", "比例行程综合"],
+}
 
 BADGE_DEFINITIONS: tuple[dict, ...] = (
     {
@@ -328,6 +335,8 @@ class QuizRepository:
         session_obj, question = self._load_pending_question(
             session_id, question_id, expected_type="normal"
         )
+        from backend.grader import grade_answer
+
         is_correct = grade_answer(question, user_answer)
 
         if is_correct:
@@ -558,6 +567,8 @@ class QuizRepository:
         session_obj, question = self._load_pending_question(
             session_id, question_id, expected_type="retry"
         )
+        from backend.grader import grade_answer
+
         is_correct = grade_answer(question, user_answer)
         clean_q = deepcopy(question)
         clean_q.pop("wrong_id", None)
@@ -627,7 +638,7 @@ class QuizRepository:
         return {
             "grades": [1, 2, 3, 4, 5, 6],
             "subjects": list(SUBJECTS),
-            "olympiad_topics": {g: list(topics) for g, topics in OLYMPIAD_TOPICS.items()},
+            "olympiad_topics": {g: list(topics) for g, topics in _OLYMPIAD_TOPICS.items()},
             "total_stars": self._get_total_stars(),
             "today_count": int(day_counts[0]),
             "today_correct": int(day_counts[1]),

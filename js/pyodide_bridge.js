@@ -1,4 +1,5 @@
 export const STATIC_STATE_STORAGE_KEY = "primary_quiz_static_state_v1";
+const STATIC_MANIFEST_VERSION = "eb6bcb722ad0";
 
 function defaultAppBaseUrl() {
   if (typeof window !== "undefined" && window.location?.href) {
@@ -38,6 +39,8 @@ export function createPyodideBridge({
 } = {}) {
   let worker = null;
   let initialized = false;
+  let warmed = false;
+  let warmScheduled = false;
   let nextReqId = 1;
   let queueTail = Promise.resolve();
   let inMemoryBackup = "";
@@ -81,6 +84,8 @@ export function createPyodideBridge({
       worker = null;
     }
     initialized = false;
+    warmed = false;
+    warmScheduled = false;
   }
 
   function ensureWorker() {
@@ -88,7 +93,7 @@ export function createPyodideBridge({
     if (typeof WorkerCtor !== "function") {
       throw new Error("当前浏览器不支持 Web Worker，无法启动离线引擎。");
     }
-    const workerUrl = new URL("./js/pyodide_worker.js?v=f77d4cfefe", appBaseUrl).href;
+    const workerUrl = new URL("./js/pyodide_worker.js?v=6a2b3d2f30", appBaseUrl).href;
     const instance = new WorkerCtor(workerUrl);
 
     instance.onmessage = (event) => {
@@ -141,10 +146,12 @@ export function createPyodideBridge({
     const baseHref = new URL("./", appBaseUrl).href;
     const pyBaseUrl = new URL("./py/", baseHref).href;
     try {
+      const versionParam = STATIC_MANIFEST_VERSION.startsWith("__") ? "" : STATIC_MANIFEST_VERSION;
       await postAndAwait({
         type: "init",
         appBaseUrl: baseHref,
         pyBaseUrl,
+        pyManifestVersion: versionParam,
         stateJson: inMemoryBackup,
       });
       initialized = true;
@@ -222,6 +229,17 @@ export function createPyodideBridge({
         }
         if (!resp.ok) {
           throw new Error(resp.error || `请求失败（状态码 ${resp.status || 400}）`);
+        }
+        if (!warmed && !warmScheduled) {
+          warmScheduled = true;
+          setTimeout(() => {
+            if (!initialized || warmed) return;
+            runExclusive(async () => {
+              if (!initialized || warmed) return;
+              await postAndAwait({ type: "warm" });
+              warmed = true;
+            }).catch(() => {});
+          }, 120);
         }
         return resp.data;
       });

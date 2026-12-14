@@ -1,6 +1,7 @@
 {
-  "version": "46991c19a7bb",
+  "version": "eb6bcb722ad0",
   "local_pyodide": false,
+  "bundle": "py_bundle.json?v=eb6bcb722ad0",
   "files": [
     "backend/__init__.py",
     "backend/db.py",

@@ -3,8 +3,9 @@
 
 const PYODIDE_VERSION = "0.27.4";
 const CDN_CANDIDATES = [
-  `https://fastly.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`,
   `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`,
+  `https://unpkg.com/pyodide@${PYODIDE_VERSION}/`,
+  `https://fastly.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`,
 ];
 
 let pyodide = null;
@@ -14,16 +15,16 @@ function postStatus(stage, message) {
   self.postMessage({ type: "status", stage, message });
 }
 
-async function fetchJson(url) {
-  const resp = await fetch(url, { cache: "no-store" });
+async function fetchJson(url, cacheMode = "default") {
+  const resp = await fetch(url, { cache: cacheMode });
   if (!resp.ok) {
     throw new Error(`加载配置文件失败（HTTP ${resp.status}）：${url}`);
   }
   return resp.json();
 }
 
-async function fetchText(url) {
-  const resp = await fetch(url, { cache: "no-store" });
+async function fetchText(url, cacheMode = "default") {
+  const resp = await fetch(url, { cache: cacheMode });
   if (!resp.ok) {
     throw new Error(`加载模块失败（HTTP ${resp.status}）：${url}`);
   }
@@ -34,7 +35,7 @@ async function loadPyodideFromCandidates(candidates) {
   let lastError = null;
   for (const indexURL of candidates) {
     try {
-      postStatus("loading", "正在加载离线出题引擎（首次打开约需几秒，请稍候）…");
+      postStatus("loading", "正在启动离线出题引擎（首次加载后将缓存至本机，下次可秒开）…");
       importScripts(`${indexURL}pyodide.js`);
       if (typeof self.loadPyodide !== "function") {
         throw new Error("loadPyodide 未就绪");
@@ -50,33 +51,53 @@ async function loadPyodideFromCandidates(candidates) {
   );
 }
 
-async function mountPythonFiles(pyInstance, pyBaseUrl, files) {
+function writeFilesToVfs(pyInstance, entries) {
+  for (const [relPath, content] of entries) {
+    const target = `/app/${relPath}`;
+    const slashIdx = target.lastIndexOf("/");
+    if (slashIdx > 0) {
+      pyInstance.FS.mkdirTree(target.slice(0, slashIdx));
+    }
+    pyInstance.FS.writeFile(target, content, { encoding: "utf8" });
+  }
+}
+
+async function mountPythonFiles(pyInstance, pyBaseUrl, manifest) {
+  if (typeof manifest?.bundle === "string" && manifest.bundle) {
+    try {
+      const bundleUrl = `${pyBaseUrl}${manifest.bundle}`;
+      const bundleData = await fetchJson(bundleUrl, "default");
+      const filesObj = bundleData?.files;
+      if (filesObj && typeof filesObj === "object") {
+        writeFilesToVfs(pyInstance, Object.entries(filesObj));
+        return;
+      }
+    } catch {
+      // Fall back to individual files if bundle request fails.
+    }
+  }
+
+  const files = Array.isArray(manifest?.files) ? manifest.files : [];
   const batchSize = 8;
   for (let offset = 0; offset < files.length; offset += batchSize) {
     const batch = files.slice(offset, offset + batchSize);
     const loaded = await Promise.all(
-      batch.map(async (relPath) => ({
+      batch.map(async (relPath) => [
         relPath,
-        content: await fetchText(`${pyBaseUrl}${relPath}`),
-      })),
+        await fetchText(`${pyBaseUrl}${relPath}`, "default"),
+      ]),
     );
-    for (const item of loaded) {
-      const target = `/app/${item.relPath}`;
-      const slashIdx = target.lastIndexOf("/");
-      if (slashIdx > 0) {
-        pyInstance.FS.mkdirTree(target.slice(0, slashIdx));
-      }
-      pyInstance.FS.writeFile(target, item.content, { encoding: "utf8" });
-    }
+    writeFilesToVfs(pyInstance, loaded);
   }
 }
 
 async function initializeEngine(msg) {
-  const manifestUrl = `${msg.pyBaseUrl}py_manifest.json`;
-  postStatus("loading", "正在读取离线题库清单…");
-  const manifest = await fetchJson(manifestUrl);
+  const versionSuffix = msg.pyManifestVersion ? `?v=${encodeURIComponent(msg.pyManifestVersion)}` : "";
+  const manifestUrl = `${msg.pyBaseUrl}py_manifest.json${versionSuffix}`;
+  postStatus("loading", "正在读取离线题库包…");
+  const manifest = await fetchJson(manifestUrl, versionSuffix ? "default" : "no-store");
   const files = Array.isArray(manifest?.files) ? manifest.files : [];
-  if (files.length === 0) {
+  if (files.length === 0 && !manifest?.bundle) {
     throw new Error("py_manifest.json 缺少模块文件列表");
   }
 
@@ -86,9 +107,19 @@ async function initializeEngine(msg) {
   }
   candidates.push(...CDN_CANDIDATES);
 
+  const bundleFetchPromise =
+    typeof manifest?.bundle === "string" && manifest.bundle
+      ? fetchJson(`${msg.pyBaseUrl}${manifest.bundle}`, "default").catch(() => null)
+      : Promise.resolve(null);
+
   pyodide = await loadPyodideFromCandidates(candidates);
-  postStatus("loading", "正在装载五科题库、A4排版与拼音词典…");
-  await mountPythonFiles(pyodide, msg.pyBaseUrl, files);
+  postStatus("loading", "正在初始化题目引擎…");
+  const prefetchedBundle = await bundleFetchPromise;
+  if (prefetchedBundle?.files && typeof prefetchedBundle.files === "object") {
+    writeFilesToVfs(pyodide, Object.entries(prefetchedBundle.files));
+  } else {
+    await mountPythonFiles(pyodide, msg.pyBaseUrl, manifest);
+  }
 
   await pyodide.runPythonAsync(
     "import sys\nif '/app' not in sys.path:\n    sys.path.insert(0, '/app')\nimport static_api\n",
@@ -135,6 +166,14 @@ self.onmessage = async (event) => {
     if (type === "import_backup") {
       const stateJson = String(staticApiMod.import_backup_json(msg.rawJson || ""));
       self.postMessage({ id, ok: true, stateJson });
+      return;
+    }
+
+    if (type === "warm") {
+      if (typeof staticApiMod.warm_modules === "function") {
+        staticApiMod.warm_modules();
+      }
+      self.postMessage({ id, ok: true });
       return;
     }
 

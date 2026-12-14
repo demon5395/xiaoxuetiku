@@ -3,10 +3,24 @@ import {
   importBackupData,
   retryEngineLoad,
   subscribeEngineStatus,
-} from "./api.js?v=f77d4cfefe";
-import { clearChildren, el, triggerBrowserDownload } from "./utils.js?v=f77d4cfefe";
+} from "./api.js?v=6a2b3d2f30";
+import { clearChildren, el, triggerBrowserDownload } from "./utils.js?v=6a2b3d2f30";
+
+const SW_VERSION = "6a2b3d2f30-eb6bcb722ad0";
+
+export function registerStaticServiceWorker() {
+  if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) {
+    return;
+  }
+  if (typeof window !== "undefined" && window.location?.protocol === "file:") {
+    return;
+  }
+  const suffix = SW_VERSION.startsWith("__") ? "" : `?v=${SW_VERSION}`;
+  navigator.serviceWorker.register(`./sw.js${suffix}`).catch(() => {});
+}
 
 export function mountStaticEngineStatusBanner(mainContainer) {
+  registerStaticServiceWorker();
   const parent = mainContainer?.parentElement;
   if (!parent || typeof document === "undefined") {
     return () => {};
