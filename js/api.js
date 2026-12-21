@@ -3,14 +3,14 @@
  * localStorage persistence.
  */
 
-import { createPinyinAnnotator } from "./pinyin_js.js?v=ab4de8976b";
-import { createStaticRepository, SUBJECTS } from "./repo_js.js?v=ab4de8976b";
-import { createQuizEngine } from "./quiz_engine_js.js?v=ab4de8976b";
+import { createPinyinAnnotator } from "./pinyin_js.js?v=c2e31204e0";
+import { createStaticRepository, SUBJECTS } from "./repo_js.js?v=c2e31204e0";
+import { createQuizEngine } from "./quiz_engine_js.js?v=c2e31204e0";
 import {
   buildPaperDocument,
   renderPaperHtml,
   validatePaperDocument,
-} from "./paper_js.js?v=ab4de8976b";
+} from "./paper_js.js?v=c2e31204e0";
 
 const BUILD_DATA_VERSION = "10761a51a724";
 const MAX_PINYIN_ITEMS = 100;

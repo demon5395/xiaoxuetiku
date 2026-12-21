@@ -2,19 +2,19 @@ import {
   playCorrectSound,
   playToggleSound,
   showFloatingStar,
-} from "./feedback.js?v=ab4de8976b";
+} from "./feedback.js?v=c2e31204e0";
 import {
   DICTATION_WORDS,
   HANZI_CONFUSABLES,
   HANZI_POLYPHONES,
   HANZI_STROKE_CARDS,
-} from "./hanzi_cards_engine.js?v=ab4de8976b";
+} from "./hanzi_cards_engine.js?v=c2e31204e0";
 import {
   buildPlaygroundHeader,
   createRubyBinder,
-} from "./playground_shared.js?v=ab4de8976b";
-import { isSpeechSupported, speakText } from "./tts_helper.js?v=ab4de8976b";
-import { clearChildren, el } from "./utils.js?v=ab4de8976b";
+} from "./playground_shared.js?v=c2e31204e0";
+import { isSpeechSupported, speakText } from "./tts_helper.js?v=c2e31204e0";
+import { clearChildren, el } from "./utils.js?v=c2e31204e0";
 
 const TABS = [
   { key: "poly", label: "🔊 多音字宝库" },

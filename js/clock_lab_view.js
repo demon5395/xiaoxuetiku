@@ -5,7 +5,7 @@ import {
   formatClockDigital,
   generateClockChallenge,
   stepClockTime,
-} from "./clock_lab_engine.js?v=ab4de8976b";
+} from "./clock_lab_engine.js?v=c2e31204e0";
 import {
   launchCelebration,
   playCorrectSound,
@@ -13,15 +13,15 @@ import {
   playToggleSound,
   playWrongSound,
   showFloatingStar,
-} from "./feedback.js?v=ab4de8976b";
+} from "./feedback.js?v=c2e31204e0";
 import {
   buildPlaygroundHeader,
   createRubyBinder,
   loadPlaygroundStats,
   recordPlaygroundWin,
-} from "./playground_shared.js?v=ab4de8976b";
-import { speakText } from "./tts_helper.js?v=ab4de8976b";
-import { clearChildren, createClockFigure, el } from "./utils.js?v=ab4de8976b";
+} from "./playground_shared.js?v=c2e31204e0";
+import { speakText } from "./tts_helper.js?v=c2e31204e0";
+import { clearChildren, createClockFigure, el } from "./utils.js?v=c2e31204e0";
 
 const CLOCK_MODES = [
   { key: "explore", label: "✋ 自由拨表" },

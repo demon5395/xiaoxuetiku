@@ -291,7 +291,11 @@ export function createQuizEngine({ loadBank, loadOlympiadBank, rng = Math.random
     throw new Error("createQuizEngine requires loadBank and loadOlympiadBank");
   }
 
-  async function fetchSlotPool(slot, candGrade, candDiff) {
+  async function fetchSlotPool(slot, candGrade, candDiff, failedKeys) {
+    const failKey = slot === "math_olympiad" ? `olympiad_${candGrade}` : `${slot}_${candGrade}`;
+    if (failedKeys && failedKeys.has(failKey)) {
+      throw failedKeys.get(failKey);
+    }
     if (slot === "math_olympiad") {
       const bank = await loadOlympiadBank(candGrade);
       return Array.isArray(bank?.questions) ? bank.questions : [];
@@ -301,14 +305,14 @@ export function createQuizEngine({ loadBank, loadOlympiadBank, rng = Math.random
     return Array.isArray(bank?.[candDiff]) ? bank[candDiff] : [];
   }
 
-  async function collectSlotQuestions(slot, grade, difficulty, needed, seenKeys, seenIds) {
+  async function collectSlotQuestions(slot, grade, difficulty, needed, seenKeys, seenIds, failedKeys) {
     if (needed <= 0) return [];
     const collected = [];
     const targets = candidateTargets(slot, grade, difficulty);
 
     for (const [candGrade, candDiff] of targets) {
       if (collected.length >= needed) break;
-      const pool = await fetchSlotPool(slot, candGrade, candDiff);
+      const pool = await fetchSlotPool(slot, candGrade, candDiff, failedKeys);
       if (!pool || pool.length === 0) continue;
 
       const shuffled = shuffleArray(pool, rng);
@@ -334,19 +338,25 @@ export function createQuizEngine({ loadBank, loadOlympiadBank, rng = Math.random
 
     // Pre-warm all needed primary-grade banks in parallel so multi-subject quizzes
     // complete in 1 network round-trip instead of sequential waterfalls.
-    const warmupTasks = [];
+    const warmupEntries = [];
     for (const [subj, subjCount] of quotas) {
       if (subjCount <= 0) continue;
       if (subj === "math") {
         const [coreCount, olympiadCount] = computeMathSplit(subjCount, ratio);
-        if (coreCount > 0) warmupTasks.push(loadBank("math", grade));
-        if (olympiadCount > 0) warmupTasks.push(loadOlympiadBank(grade));
+        if (coreCount > 0) warmupEntries.push(["math_core_" + grade, loadBank("math", grade)]);
+        if (olympiadCount > 0) warmupEntries.push(["olympiad_" + grade, loadOlympiadBank(grade)]);
       } else {
-        warmupTasks.push(loadBank(subj, grade));
+        warmupEntries.push([`${subj}_${grade}`, loadBank(subj, grade)]);
       }
     }
-    if (warmupTasks.length > 1) {
-      await Promise.allSettled(warmupTasks);
+    const failedKeys = new Map();
+    if (warmupEntries.length > 0) {
+      const settled = await Promise.allSettled(warmupEntries.map(([, p]) => p));
+      settled.forEach((res, i) => {
+        if (res.status === "rejected") {
+          failedKeys.set(warmupEntries[i][0], res.reason);
+        }
+      });
     }
 
     const seenKeys = new Set();
@@ -363,7 +373,8 @@ export function createQuizEngine({ loadBank, loadOlympiadBank, rng = Math.random
             diffName,
             part,
             seenKeys,
-            seenIds
+            seenIds,
+            failedKeys
           );
           questions.push(...picked);
         }
@@ -374,7 +385,8 @@ export function createQuizEngine({ loadBank, loadOlympiadBank, rng = Math.random
             "olympiad",
             olympiadCount,
             seenKeys,
-            seenIds
+            seenIds,
+            failedKeys
           );
           questions.push(...pickedOly);
         }
@@ -386,7 +398,8 @@ export function createQuizEngine({ loadBank, loadOlympiadBank, rng = Math.random
             diffName,
             part,
             seenKeys,
-            seenIds
+            seenIds,
+            failedKeys
           );
           questions.push(...picked);
         }

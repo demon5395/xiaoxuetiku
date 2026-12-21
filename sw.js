@@ -1,7 +1,7 @@
 /* Service Worker caching versioned static assets and lazy-loaded JSON banks. */
 "use strict";
 
-const APP_CACHE = "primary-quiz-app-ab4de8976b-10761a51a724";
+const APP_CACHE = "primary-quiz-app-c2e31204e0-10761a51a724";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(self.skipWaiting());
@@ -48,20 +48,27 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // HTML / navigation -> network-first so updates land immediately, fallback to cache
+  // HTML / navigation -> network-first with 2.5s fast cache fallback on flaky mobile links
   if (req.mode === "navigate" || url.pathname.endsWith("/") || url.pathname.endsWith(".html")) {
     event.respondWith(
       caches.open(APP_CACHE).then(async (cache) => {
-        try {
-          const resp = await fetch(req);
+        const hit = await cache.match(req);
+        const netPromise = fetch(req).then((resp) => {
           if (resp && resp.status === 200) {
             cache.put(req, resp.clone()).catch(() => {});
           }
           return resp;
+        });
+        if (!hit) {
+          return netPromise;
+        }
+        try {
+          return await Promise.race([
+            netPromise,
+            new Promise((resolve) => setTimeout(() => resolve(hit), 2500)),
+          ]);
         } catch {
-          const hit = await cache.match(req);
-          if (hit) return hit;
-          throw new Error("Offline and not cached");
+          return hit;
         }
       }),
     );

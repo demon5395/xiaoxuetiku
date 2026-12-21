@@ -1,22 +1,22 @@
-import { fetchMeta, generateQuiz } from "./api.js?v=ab4de8976b";
-import { mountStaticEngineStatusBanner, scheduleStaticPrefetch } from "./pages_ui.js?v=ab4de8976b";
-import { isMuted, playToggleSound, toggleMute } from "./feedback.js?v=ab4de8976b";
-import { createMascotWidget } from "./mascot.js?v=ab4de8976b";
-import { mountPaperView } from "./paper_view.js?v=ab4de8976b";
-import { openDailyCheckinModal } from "./daily_checkin.js?v=ab4de8976b";
-import { computeAvailableStars, computeCheckinStreak } from "./pet_shop_engine.js?v=ab4de8976b";
-import { getLocalDateKey, loadPlaygroundStats } from "./playground_shared.js?v=ab4de8976b";
-import { mountQuizView } from "./quiz_view.js?v=ab4de8976b";
-import { mountStatsView } from "./stats_view.js?v=ab4de8976b";
-import { mountChickenRabbitView } from "./chicken_rabbit_view.js?v=ab4de8976b";
-import { mountClockLabView } from "./clock_lab_view.js?v=ab4de8976b";
-import { mountGeometryPuzzleView } from "./geometry_puzzle_view.js?v=ab4de8976b";
-import { mountHanziCardsView } from "./hanzi_cards_view.js?v=ab4de8976b";
-import { mountPetShopView } from "./pet_shop_view.js?v=ab4de8976b";
-import { mountPkBattleView } from "./pk_battle_view.js?v=ab4de8976b";
-import { mountTreeLineView } from "./tree_line_view.js?v=ab4de8976b";
-import { mountTwentyFourView } from "./twenty_four_view.js?v=ab4de8976b";
-import { mountWordRelayView } from "./word_relay_view.js?v=ab4de8976b";
+import { fetchMeta, generateQuiz } from "./api.js?v=c2e31204e0";
+import { mountStaticEngineStatusBanner, scheduleStaticPrefetch } from "./pages_ui.js?v=c2e31204e0";
+import { isMuted, playToggleSound, toggleMute } from "./feedback.js?v=c2e31204e0";
+import { createMascotWidget } from "./mascot.js?v=c2e31204e0";
+import { mountPaperView } from "./paper_view.js?v=c2e31204e0";
+import { openDailyCheckinModal } from "./daily_checkin.js?v=c2e31204e0";
+import { computeAvailableStars, computeCheckinStreak } from "./pet_shop_engine.js?v=c2e31204e0";
+import { getLocalDateKey, loadPlaygroundStats } from "./playground_shared.js?v=c2e31204e0";
+import { mountQuizView } from "./quiz_view.js?v=c2e31204e0";
+import { mountStatsView } from "./stats_view.js?v=c2e31204e0";
+import { mountChickenRabbitView } from "./chicken_rabbit_view.js?v=c2e31204e0";
+import { mountClockLabView } from "./clock_lab_view.js?v=c2e31204e0";
+import { mountGeometryPuzzleView } from "./geometry_puzzle_view.js?v=c2e31204e0";
+import { mountHanziCardsView } from "./hanzi_cards_view.js?v=c2e31204e0";
+import { mountPetShopView } from "./pet_shop_view.js?v=c2e31204e0";
+import { mountPkBattleView } from "./pk_battle_view.js?v=c2e31204e0";
+import { mountTreeLineView } from "./tree_line_view.js?v=c2e31204e0";
+import { mountTwentyFourView } from "./twenty_four_view.js?v=c2e31204e0";
+import { mountWordRelayView } from "./word_relay_view.js?v=c2e31204e0";
 import {
   clearChildren,
   el,
@@ -27,8 +27,8 @@ import {
   setPinyinEnabled,
   subscribePinyinChange,
   triggerPopAnimation,
-} from "./utils.js?v=ab4de8976b";
-import { mountWrongBookView } from "./wrong_book_view.js?v=ab4de8976b";
+} from "./utils.js?v=c2e31204e0";
+import { mountWrongBookView } from "./wrong_book_view.js?v=c2e31204e0";
 
 const DIFFICULTY_OPTIONS = [
   { value: "basic", label: "基础巩固", desc: "紧扣课本基础" },
@@ -329,7 +329,9 @@ function renderHomeView() {
 
   async function startQuickFiveFromHome() {
     const requestToken = appState.activeViewToken;
+    setBannerMessage(errorBox, "");
     quickFiveBtn.disabled = true;
+    quickFiveBtn.textContent = "⏳ 组题中...";
     try {
       const session = await generateQuiz({
         grade: appState.config.grade,
@@ -340,8 +342,11 @@ function renderHomeView() {
       });
       if (requestToken !== appState.activeViewToken) return;
       startQuizSession({ ...session, session_type: "normal" });
-    } catch {
+    } catch (err) {
+      if (requestToken !== appState.activeViewToken) return;
       quickFiveBtn.disabled = false;
+      quickFiveBtn.textContent = "⚡ 今日5题打卡";
+      setBannerMessage(errorBox, err?.message || "组题失败，请稍后重试。");
     }
   }
 

@@ -1,6 +1,6 @@
-import { PET_SHOP_ITEMS } from "./pet_shop_engine.js?v=ab4de8976b";
-import { loadPlaygroundStats } from "./playground_shared.js?v=ab4de8976b";
-import { el } from "./utils.js?v=ab4de8976b";
+import { PET_SHOP_ITEMS } from "./pet_shop_engine.js?v=c2e31204e0";
+import { loadPlaygroundStats } from "./playground_shared.js?v=c2e31204e0";
+import { el } from "./utils.js?v=c2e31204e0";
 
 const IDLE_SRC = "./assets/mascot-idle.png";
 
