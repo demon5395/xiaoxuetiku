@@ -1,10 +1,13 @@
-import { fetchMeta, generateQuiz } from "./api.js?v=e42c7a9169";
-import { mountStaticEngineStatusBanner, scheduleStaticPrefetch } from "./pages_ui.js?v=e42c7a9169";
-import { isMuted, playToggleSound, toggleMute } from "./feedback.js?v=e42c7a9169";
-import { createMascotWidget } from "./mascot.js?v=e42c7a9169";
-import { mountPaperView } from "./paper_view.js?v=e42c7a9169";
-import { mountQuizView } from "./quiz_view.js?v=e42c7a9169";
-import { mountStatsView } from "./stats_view.js?v=e42c7a9169";
+import { fetchMeta, generateQuiz } from "./api.js?v=9dc174c9e0";
+import { mountStaticEngineStatusBanner, scheduleStaticPrefetch } from "./pages_ui.js?v=9dc174c9e0";
+import { isMuted, playToggleSound, toggleMute } from "./feedback.js?v=9dc174c9e0";
+import { createMascotWidget } from "./mascot.js?v=9dc174c9e0";
+import { mountPaperView } from "./paper_view.js?v=9dc174c9e0";
+import { loadPlaygroundStats } from "./playground_shared.js?v=9dc174c9e0";
+import { mountQuizView } from "./quiz_view.js?v=9dc174c9e0";
+import { mountStatsView } from "./stats_view.js?v=9dc174c9e0";
+import { mountChickenRabbitView } from "./chicken_rabbit_view.js?v=9dc174c9e0";
+import { mountTwentyFourView } from "./twenty_four_view.js?v=9dc174c9e0";
 import {
   clearChildren,
   el,
@@ -15,8 +18,8 @@ import {
   setPinyinEnabled,
   subscribePinyinChange,
   triggerPopAnimation,
-} from "./utils.js?v=e42c7a9169";
-import { mountWrongBookView } from "./wrong_book_view.js?v=e42c7a9169";
+} from "./utils.js?v=9dc174c9e0";
+import { mountWrongBookView } from "./wrong_book_view.js?v=9dc174c9e0";
 
 const DIFFICULTY_OPTIONS = [
   { value: "basic", label: "基础巩固", desc: "紧扣课本基础" },
@@ -132,7 +135,7 @@ function navigateTo(view, options = {}) {
   appState.activeViewToken += 1;
   const viewToken = appState.activeViewToken;
   appState.view = view;
-  updateNavActive(view === "quiz" ? "home" : view);
+  updateNavActive(view === "quiz" || view === "game-24" || view === "game-chicken-rabbit" ? "home" : view);
 
   if (view === "home") {
     const homeView = renderHomeView();
@@ -140,6 +143,14 @@ function navigateTo(view, options = {}) {
       if (appState.view === "home" && appState.activeViewToken === viewToken) {
         homeView.refreshMetaDisplay();
       }
+    });
+  } else if (view === "game-24") {
+    appState.activeQuizCleanup = mountTwentyFourView(mainContainer, {
+      onBackHome: () => navigateTo("home"),
+    });
+  } else if (view === "game-chicken-rabbit") {
+    appState.activeQuizCleanup = mountChickenRabbitView(mainContainer, {
+      onBackHome: () => navigateTo("home"),
     });
   } else if (view === "paper") {
     appState.activeQuizCleanup = mountPaperView(mainContainer, appState, options);
@@ -397,7 +408,47 @@ function renderHomeView() {
     el("div", { className: "start-btn-wrap" }, [startBtn]),
   ]);
 
-  mainContainer.appendChild(el("div", { className: "home-layout" }, [heroCard, configCard]));
+  const pgStats = loadPlaygroundStats();
+  const playgroundStrip = el("section", { className: "playground-strip", "aria-label": "趣味数学游乐场" }, [
+    el("button", {
+      type: "button",
+      className: "playground-entry-card is-24",
+      onclick: () => {
+        playToggleSound(true);
+        navigateTo("game-24");
+      },
+    }, [
+      el("div", { className: "pg-entry-icon", text: "🃏" }),
+      el("div", { className: "pg-entry-body" }, [
+        el("div", { className: "pg-entry-top" }, [
+          el("strong", { className: "pg-entry-title", text: "算24点 · 魔法扑克" }),
+          el("span", { className: "pg-entry-badge", text: `通关 ${pgStats.twentyFourWins} 局` }),
+        ]),
+        el("p", { className: "pg-entry-desc", text: "点两张牌和加减乘除，把四张牌变成24！" }),
+      ]),
+      el("span", { className: "pg-entry-go", text: "玩一局 →" }),
+    ]),
+    el("button", {
+      type: "button",
+      className: "playground-entry-card is-cr",
+      onclick: () => {
+        playToggleSound(true);
+        navigateTo("game-chicken-rabbit");
+      },
+    }, [
+      el("div", { className: "pg-entry-icon", text: "🐔🐰" }),
+      el("div", { className: "pg-entry-body" }, [
+        el("div", { className: "pg-entry-top" }, [
+          el("strong", { className: "pg-entry-title", text: "鸡兔同笼 · 大侦探" }),
+          el("span", { className: "pg-entry-badge", text: `破案 ${pgStats.chickenRabbitWins} 起` }),
+        ]),
+        el("p", { className: "pg-entry-desc", text: "吹口哨看动画“抬腿法”，秒懂经典奥数！" }),
+      ]),
+      el("span", { className: "pg-entry-go", text: "去破案 →" }),
+    ]),
+  ]);
+
+  mainContainer.appendChild(el("div", { className: "home-layout" }, [heroCard, playgroundStrip, configCard]));
 
   return {
     refreshMetaDisplay() {
