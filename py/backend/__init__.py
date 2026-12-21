@@ -1,1 +1,0 @@
-"""Primary Quiz backend package."""

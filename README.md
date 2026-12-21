@@ -1,9 +1,10 @@
 # 小学刷题乐园 · GitHub Pages 纯静态版
 
-本目录是由 `primary-quiz` 自动导出的**纯静态发布目录**（基于 Pyodide 浏览器端 Python 运行时 + `localStorage` 本地持久化），无需任何后端服务器即可直接托管在 GitHub Pages 上运行。
+本目录是由 `primary-quiz` 自动导出的**纯原生 JavaScript + 分片 JSON 题库**静态发布目录（零 WASM、零第三方 CDN 依赖、`localStorage` 本地持久化），手机与桌面浏览器均可秒开即用。
 
 ## 功能说明
 
+- **极速秒开与按需懒加载**：首屏仅加载轻量界面与首页数据；选择年级学科后按需加载对应的 JSON 分片题库，并由 Service Worker 自动缓存以支持离线刷题。
 - **全部保留的功能**：五大学科 1–6 年级刷题、人教版课本巩固、奥数拓展、口算专项、可开关识字注音模式、错题本（筛选 / 重练 / 删除）、8 枚勋章与 A4 组卷排版预览。
 - **数据保存与备份**：星星、勋章与错题记录保存在当前设备当前浏览器的 `localStorage` 中；可在「🏆 成就统计」页面底部一键导出或导入 JSON 备份，避免清缓存丢进度。
 - **PDF 导出方式**：纯静态网页版不包含本机无头浏览器服务，点击「⬇️ 导出 PDF」会自动唤起浏览器的打印窗口，选择「另存为 PDF」即可保存试卷。
@@ -34,4 +35,4 @@ git push -u origin main
 python scripts/build_pages.py --out ../primary-quiz-pages --clean
 ```
 
-该脚本会自动保留本目录中的 `.git/`（以及可选的 `vendor/`），同步更新所有静态文件后再次 `git commit` 并 `git push` 即可刷新线上站点。
+该脚本会自动保留本目录中的 `.git/`，同步更新所有静态文件与 JSON 分片题库后再次 `git commit` 并 `git push` 即可刷新线上站点。

@@ -1,12 +1,11 @@
 import {
   exportBackupData,
   importBackupData,
-  retryEngineLoad,
   subscribeEngineStatus,
-} from "./api.js?v=6a2b3d2f30";
-import { clearChildren, el, triggerBrowserDownload } from "./utils.js?v=6a2b3d2f30";
+} from "./api.js?v=8a6c9e358d";
+import { clearChildren, el, triggerBrowserDownload } from "./utils.js?v=8a6c9e358d";
 
-const SW_VERSION = "6a2b3d2f30-eb6bcb722ad0";
+const SW_VERSION = "8a6c9e358d-8bbe49c029f1";
 
 export function registerStaticServiceWorker() {
   if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) {
@@ -39,38 +38,6 @@ export function mountStaticEngineStatusBanner(mainContainer) {
 
   return subscribeEngineStatus((status) => {
     clearChildren(banner);
-    if (status.stage === "loading") {
-      banner.className = "engine-status-bar is-loading";
-      banner.appendChild(
-        el("span", {
-          text: `⏳ ${status.message || "正在初始化离线出题引擎（首次打开约需几秒）…"}`,
-        }),
-      );
-      return;
-    }
-
-    if (status.stage === "error") {
-      banner.className = "engine-status-bar is-error";
-      const retryBtn = el("button", {
-        type: "button",
-        className: "btn btn-sm btn-primary",
-        text: "🔄 重新加载引擎",
-        onclick: () => {
-          retryBtn.disabled = true;
-          retryEngineLoad().catch(() => {
-            retryBtn.disabled = false;
-          });
-        },
-      });
-      banner.appendChild(
-        el("span", {
-          text: `⚠️ ${status.message || "离线引擎加载失败，请检查网络连接后重试。"}`,
-        }),
-      );
-      banner.appendChild(retryBtn);
-      return;
-    }
-
     if (status.storageWarning) {
       banner.className = "engine-status-bar is-warn";
       banner.appendChild(

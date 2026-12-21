@@ -2355,7 +2355,7 @@ body.is-quiz-mode .top-navbar {
   }
 }
 
-/* GitHub Pages Pyodide status banner & JSON backup card */
+/* GitHub Pages static notice & JSON backup card */
 .engine-status-bar {
   max-width: 1120px;
   margin: 12px auto 0;
@@ -2368,18 +2368,6 @@ body.is-quiz-mode .top-navbar {
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-}
-
-.engine-status-bar.is-loading {
-  background: #eff7ff;
-  border: 1.5px solid #b5dcff;
-  color: #1f5c94;
-}
-
-.engine-status-bar.is-error {
-  background: #fff3f0;
-  border: 1.5px solid #ffbdb0;
-  color: #a63422;
 }
 
 .engine-status-bar.is-warn {
