@@ -1,10 +1,10 @@
-import { fetchMeta, generateQuiz } from "./api.js?v=8a6c9e358d";
-import { mountStaticEngineStatusBanner } from "./pages_ui.js?v=8a6c9e358d";
-import { isMuted, playToggleSound, toggleMute } from "./feedback.js?v=8a6c9e358d";
-import { createMascotWidget } from "./mascot.js?v=8a6c9e358d";
-import { mountPaperView } from "./paper_view.js?v=8a6c9e358d";
-import { mountQuizView } from "./quiz_view.js?v=8a6c9e358d";
-import { mountStatsView } from "./stats_view.js?v=8a6c9e358d";
+import { fetchMeta, generateQuiz } from "./api.js?v=e42c7a9169";
+import { mountStaticEngineStatusBanner, scheduleStaticPrefetch } from "./pages_ui.js?v=e42c7a9169";
+import { isMuted, playToggleSound, toggleMute } from "./feedback.js?v=e42c7a9169";
+import { createMascotWidget } from "./mascot.js?v=e42c7a9169";
+import { mountPaperView } from "./paper_view.js?v=e42c7a9169";
+import { mountQuizView } from "./quiz_view.js?v=e42c7a9169";
+import { mountStatsView } from "./stats_view.js?v=e42c7a9169";
 import {
   clearChildren,
   el,
@@ -15,8 +15,8 @@ import {
   setPinyinEnabled,
   subscribePinyinChange,
   triggerPopAnimation,
-} from "./utils.js?v=8a6c9e358d";
-import { mountWrongBookView } from "./wrong_book_view.js?v=8a6c9e358d";
+} from "./utils.js?v=e42c7a9169";
+import { mountWrongBookView } from "./wrong_book_view.js?v=e42c7a9169";
 
 const DIFFICULTY_OPTIONS = [
   { value: "basic", label: "基础巩固", desc: "紧扣课本基础" },
@@ -323,6 +323,7 @@ function renderHomeView() {
       olympiadTopicPreview.textContent = "奥数拓展题每答对 1 题可获得 2 颗星星哦！";
     }
 
+    scheduleStaticPrefetch(() => appState.config, isPinyinEnabled, { delayMs: 180 });
     clearChildren(countGroup);
     for (const cnt of COUNT_OPTIONS) {
       const btn = el("button", {
@@ -414,7 +415,12 @@ function init() {
   });
   updatePinyinButton();
   updateMuteButton();
-  subscribePinyinChange(() => updatePinyinButton());
+  subscribePinyinChange(() => {
+    updatePinyinButton();
+    if (isPinyinEnabled()) {
+      scheduleStaticPrefetch(() => appState.config, isPinyinEnabled, { delayMs: 60 });
+    }
+  });
 
   if (pinyinBtnEl) {
     pinyinBtnEl.addEventListener("click", () => {

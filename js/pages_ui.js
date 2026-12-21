@@ -1,11 +1,33 @@
 import {
   exportBackupData,
   importBackupData,
+  prefetchQuizResources,
   subscribeEngineStatus,
-} from "./api.js?v=8a6c9e358d";
-import { clearChildren, el, triggerBrowserDownload } from "./utils.js?v=8a6c9e358d";
+} from "./api.js?v=e42c7a9169";
+import { clearChildren, el, triggerBrowserDownload } from "./utils.js?v=e42c7a9169";
 
-const SW_VERSION = "8a6c9e358d-8bbe49c029f1";
+const SW_VERSION = "e42c7a9169-10761a51a724";
+let prefetchTimer = null;
+
+export function scheduleStaticPrefetch(getConfig, isPinyinEnabledFn, { delayMs = 200 } = {}) {
+  if (typeof setTimeout !== "function") return;
+  if (prefetchTimer !== null) {
+    clearTimeout(prefetchTimer);
+    prefetchTimer = null;
+  }
+  prefetchTimer = setTimeout(() => {
+    prefetchTimer = null;
+    const cfg = typeof getConfig === "function" ? getConfig() : null;
+    if (!cfg) return;
+    const olympiadEnabled = cfg.subject === "math" || cfg.subject === "all";
+    prefetchQuizResources({
+      grade: cfg.grade,
+      subject: cfg.subject,
+      olympiad_ratio: olympiadEnabled ? cfg.olympiad_ratio : 0,
+      includePinyin: typeof isPinyinEnabledFn === "function" ? Boolean(isPinyinEnabledFn()) : false,
+    }).catch(() => {});
+  }, delayMs);
+}
 
 export function registerStaticServiceWorker() {
   if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) {

@@ -331,6 +331,24 @@ export function createQuizEngine({ loadBank, loadOlympiadBank, rng = Math.random
   ) {
     const ratio = validateQuizArgs(grade, subject, difficulty, count, olympiad_ratio, maxCount);
     const quotas = computeSubjectQuotas(subject, count, rng);
+
+    // Pre-warm all needed primary-grade banks in parallel so multi-subject quizzes
+    // complete in 1 network round-trip instead of sequential waterfalls.
+    const warmupTasks = [];
+    for (const [subj, subjCount] of quotas) {
+      if (subjCount <= 0) continue;
+      if (subj === "math") {
+        const [coreCount, olympiadCount] = computeMathSplit(subjCount, ratio);
+        if (coreCount > 0) warmupTasks.push(loadBank("math", grade));
+        if (olympiadCount > 0) warmupTasks.push(loadOlympiadBank(grade));
+      } else {
+        warmupTasks.push(loadBank(subj, grade));
+      }
+    }
+    if (warmupTasks.length > 1) {
+      await Promise.allSettled(warmupTasks);
+    }
+
     const seenKeys = new Set();
     const seenIds = new Set();
     const questions = [];

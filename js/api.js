@@ -3,16 +3,16 @@
  * localStorage persistence.
  */
 
-import { createPinyinAnnotator } from "./pinyin_js.js?v=8a6c9e358d";
-import { createStaticRepository, SUBJECTS } from "./repo_js.js?v=8a6c9e358d";
-import { createQuizEngine } from "./quiz_engine_js.js?v=8a6c9e358d";
+import { createPinyinAnnotator } from "./pinyin_js.js?v=e42c7a9169";
+import { createStaticRepository, SUBJECTS } from "./repo_js.js?v=e42c7a9169";
+import { createQuizEngine } from "./quiz_engine_js.js?v=e42c7a9169";
 import {
   buildPaperDocument,
   renderPaperHtml,
   validatePaperDocument,
-} from "./paper_js.js?v=8a6c9e358d";
+} from "./paper_js.js?v=e42c7a9169";
 
-const BUILD_DATA_VERSION = "8bbe49c029f1";
+const BUILD_DATA_VERSION = "10761a51a724";
 const MAX_PINYIN_ITEMS = 100;
 
 function resolveVersionQuery(explicitVersion) {
@@ -84,16 +84,49 @@ export function createStaticApiClient({
   let pinyinInFlight = null;
   const statusListeners = new Set();
 
-  async function fetchJsonResource(url) {
+  async function fetchOnceWithTimeout(url, timeoutMs) {
     if (typeof fetchFn !== "function") {
       throw new Error("当前运行环境不支持 fetch 请求");
     }
-    const resp = await fetchFn(url);
-    if (!resp || !resp.ok) {
-      const code = resp?.status ?? "NETWORK";
-      throw new Error(`加载题库数据失败（${code}），请检查网络后重试`);
+    const controller = typeof AbortController === "function" ? new AbortController() : null;
+    const timer = controller
+      ? setTimeout(() => {
+          controller.abort();
+        }, timeoutMs)
+      : null;
+    try {
+      const resp = await fetchFn(url, controller ? { signal: controller.signal } : undefined);
+      if (!resp || !resp.ok) {
+        const code = resp?.status ?? "NETWORK";
+        const err = new Error(`加载题库数据失败（${code}），请检查网络后重试`);
+        err.status = code;
+        throw err;
+      }
+      return await resp.json();
+    } catch (err) {
+      if (err?.name === "AbortError") {
+        throw new Error("加载题库超时，请检查网络后重试");
+      }
+      throw err;
+    } finally {
+      if (timer !== null) clearTimeout(timer);
     }
-    return resp.json();
+  }
+
+  async function fetchJsonResource(url, { timeoutMs = 8000, retries = 1 } = {}) {
+    let lastErr;
+    for (let attempt = 0; attempt <= retries; attempt += 1) {
+      try {
+        return await fetchOnceWithTimeout(url, timeoutMs);
+      } catch (err) {
+        lastErr = err;
+        const status = err?.status;
+        if (typeof status === "number" && status >= 400 && status < 500) {
+          throw err;
+        }
+      }
+    }
+    throw lastErr;
   }
 
   function loadCachedBank(key, url) {
@@ -179,6 +212,30 @@ export function createStaticApiClient({
       listener(status);
     }
     return status;
+  }
+
+  async function prefetchQuizResources({
+    grade,
+    subject = "all",
+    olympiad_ratio = 0.2,
+    includePinyin = false,
+  } = {}) {
+    const g = Number(grade);
+    if (!Number.isInteger(g) || g < 1 || g > 6) return;
+    const tasks = [];
+    const targets = subject === "all" ? SUBJECTS : SUBJECTS.includes(subject) ? [subject] : [];
+    for (const subj of targets) {
+      tasks.push(loadSubjectBank(subj, g));
+    }
+    if ((subject === "math" || subject === "all") && Number(olympiad_ratio) > 0) {
+      tasks.push(loadOlympiadBank(g));
+    }
+    if (includePinyin) {
+      tasks.push(ensurePinyinAnnotator());
+    }
+    if (tasks.length > 0) {
+      await Promise.allSettled(tasks);
+    }
   }
 
   async function fetchMeta() {
@@ -408,6 +465,7 @@ export function createStaticApiClient({
     subscribeEngineStatus,
     getEngineStatus,
     retryEngineLoad,
+    prefetchQuizResources,
   };
 }
 
@@ -469,4 +527,7 @@ export function getEngineStatus() {
 }
 export function retryEngineLoad() {
   return getDefaultClient().retryEngineLoad();
+}
+export function prefetchQuizResources(params) {
+  return getDefaultClient().prefetchQuizResources(params);
 }
