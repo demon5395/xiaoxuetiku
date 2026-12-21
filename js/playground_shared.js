@@ -1,5 +1,5 @@
-import { annotatePinyinItems } from "./api.js?v=d1cd10e665";
-import { playToggleSound } from "./feedback.js?v=d1cd10e665";
+import { annotatePinyinItems } from "./api.js?v=a140f47257";
+import { playToggleSound } from "./feedback.js?v=a140f47257";
 import {
   clearChildren,
   el,
@@ -7,7 +7,7 @@ import {
   renderRubyContent,
   setPinyinEnabled,
   subscribePinyinChange,
-} from "./utils.js?v=d1cd10e665";
+} from "./utils.js?v=a140f47257";
 
 const PLAYGROUND_STORAGE_KEY = "primary_quiz_playground_stats_v1";
 

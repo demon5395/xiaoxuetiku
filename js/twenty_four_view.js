@@ -5,20 +5,20 @@ import {
   playToggleSound,
   playWrongSound,
   showFloatingStar,
-} from "./feedback.js?v=d1cd10e665";
+} from "./feedback.js?v=a140f47257";
 import {
   buildPlaygroundHeader,
   createRubyBinder,
   loadPlaygroundStats,
   recordPlaygroundWin,
-} from "./playground_shared.js?v=d1cd10e665";
+} from "./playground_shared.js?v=a140f47257";
 import {
   OP_SYMBOLS,
   applyOperationStep,
   dealTwentyFourPuzzle,
   isTwentyFour,
-} from "./twenty_four_engine.js?v=d1cd10e665";
-import { clearChildren, el, triggerPopAnimation } from "./utils.js?v=d1cd10e665";
+} from "./twenty_four_engine.js?v=a140f47257";
+import { clearChildren, el, triggerPopAnimation } from "./utils.js?v=a140f47257";
 
 const SUITS = ["♠️", "♥️", "♣️", "♦️"];
 const CARD_TONES = ["is-rose", "is-sky", "is-sun", "is-mint"];
@@ -78,7 +78,8 @@ export function mountTwentyFourView(container, { onBackHome } = {}) {
   const cardsGrid = el("div", { className: "tf-cards-grid" });
   const opsGrid = el("div", { className: "tf-ops-grid" });
   const formulaBar = el("div", { className: "tf-formula-bar" });
-  const feedbackBox = el("div", { className: "feedback-box is-hidden" });
+  const feedbackTextEl = el("p", { className: "tf-feedback-line" });
+  const feedbackBox = el("div", { className: "feedback-box is-hidden" }, [feedbackTextEl]);
   const hintBox = el("div", { className: "tf-hint-box is-hidden" });
   const actionsBar = el("div", { className: "tf-actions-bar" });
 
@@ -97,7 +98,7 @@ export function mountTwentyFourView(container, { onBackHome } = {}) {
 
   function showFeedback(text, tone = "info") {
     feedbackBox.className = `feedback-box feedback-${tone}`;
-    ruby.bind(feedbackBox, text);
+    ruby.bind(feedbackTextEl, text);
   }
 
   function hideFeedback() {
@@ -191,7 +192,7 @@ export function mountTwentyFourView(container, { onBackHome } = {}) {
         setTimeout(() => playFinishSound(), 220);
         launchCelebration();
         showFloatingStar("+1 🌟 凑出24！", cardsGrid);
-        showFeedback(`🎉 太厉害啦！算式：${cards[0].expr} = 24！`, "success");
+        showFeedback(`🎉 太厉害啦！算式：${cards[0].expr} = 24！`, "correct");
       } else {
         playWrongSound();
         showFeedback(

@@ -1,4 +1,4 @@
-import { el } from "./utils.js?v=d1cd10e665";
+import { el } from "./utils.js?v=a140f47257";
 
 const IDLE_SRC = "./assets/mascot-idle.png";
 

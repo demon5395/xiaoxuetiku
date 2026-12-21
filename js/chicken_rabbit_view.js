@@ -3,7 +3,7 @@ import {
   computeRaiseLegsSimulation,
   diagnoseChickenRabbitGuess,
   generateChickenRabbitCase,
-} from "./chicken_rabbit_engine.js?v=d1cd10e665";
+} from "./chicken_rabbit_engine.js?v=a140f47257";
 import {
   launchCelebration,
   playCorrectSound,
@@ -11,14 +11,14 @@ import {
   playToggleSound,
   playWrongSound,
   showFloatingStar,
-} from "./feedback.js?v=d1cd10e665";
+} from "./feedback.js?v=a140f47257";
 import {
   buildPlaygroundHeader,
   createRubyBinder,
   loadPlaygroundStats,
   recordPlaygroundWin,
-} from "./playground_shared.js?v=d1cd10e665";
-import { clearChildren, el, triggerPopAnimation } from "./utils.js?v=d1cd10e665";
+} from "./playground_shared.js?v=a140f47257";
+import { clearChildren, el, triggerPopAnimation } from "./utils.js?v=a140f47257";
 
 const DIFFICULTIES = [
   { key: "easy", label: "🌱 萌芽小笼" },
@@ -277,7 +277,8 @@ export function mountChickenRabbitView(container, { onBackHome } = {}) {
     ]);
     promptCard.append(storyLine, clueRow);
 
-    const feedbackBox = el("div", { className: "feedback-box is-hidden" });
+    const feedbackTextEl = el("p", { className: "tf-feedback-line" });
+    const feedbackBox = el("div", { className: "feedback-box is-hidden" }, [feedbackTextEl]);
     const sumPreview = el("div", { className: "cr-guess-summary" });
 
     function updateGuessSummary() {
@@ -374,7 +375,7 @@ export function mountChickenRabbitView(container, { onBackHome } = {}) {
         if (!diag.valid) {
           playWrongSound();
           feedbackBox.className = "feedback-box feedback-warn";
-          ruby.bind(feedbackBox, diag.feedbackText);
+          ruby.bind(feedbackTextEl, diag.feedbackText);
           return;
         }
         if (diag.isCorrect) {
@@ -385,14 +386,14 @@ export function mountChickenRabbitView(container, { onBackHome } = {}) {
           setTimeout(() => playFinishSound(), 220);
           launchCelebration();
           showFloatingStar("🎉 破案成功！", stageCard);
-          feedbackBox.className = "feedback-box feedback-success";
-          ruby.bind(feedbackBox, `🎉 ${diag.feedbackText}`);
+          feedbackBox.className = "feedback-box feedback-correct";
+          ruby.bind(feedbackTextEl, `🎉 ${diag.feedbackText}`);
           showSteps = true;
           renderStage();
         } else {
           playWrongSound();
           feedbackBox.className = "feedback-box feedback-warn";
-          ruby.bind(feedbackBox, `💡 ${diag.feedbackText}`);
+          ruby.bind(feedbackTextEl, `💡 ${diag.feedbackText}`);
         }
       },
     });
@@ -422,9 +423,9 @@ export function mountChickenRabbitView(container, { onBackHome } = {}) {
     ]);
 
     if (solvedChallenge) {
-      feedbackBox.className = "feedback-box feedback-success";
+      feedbackBox.className = "feedback-box feedback-correct";
       ruby.bind(
-        feedbackBox,
+        feedbackTextEl,
         `🎉 破案成功！${c.countA} ${c.itemUnit}${c.nameA} + ${c.countB} ${c.itemUnit}${c.nameB}，完全正确！`,
       );
     }

@@ -2667,6 +2667,13 @@ body.is-quiz-mode .top-navbar {
   color: #165ea8;
 }
 
+.tf-feedback-line {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 2;
+}
+
 /* 鸡兔同笼可视化与闯关 */
 .cr-clue-row {
   display: flex;
