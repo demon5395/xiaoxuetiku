@@ -1,4 +1,4 @@
-import { downloadPaperPdf, generatePaper } from "./api.js?v=a140f47257";
+import { downloadPaperPdf, generatePaper } from "./api.js?v=ab4de8976b";
 import {
   buildDefaultPaperTitle,
   buildPaperPayload,
@@ -12,7 +12,7 @@ import {
   subscribePinyinChange,
   syncArithmeticPresentationPaper,
   triggerBrowserDownload,
-} from "./utils.js?v=a140f47257";
+} from "./utils.js?v=ab4de8976b";
 
 const A4_PREVIEW_NATURAL_WIDTH = 824;
 const A4_PREVIEW_NATURAL_HEIGHT = 1160;

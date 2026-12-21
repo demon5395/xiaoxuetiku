@@ -1,13 +1,22 @@
-import { fetchMeta, generateQuiz } from "./api.js?v=a140f47257";
-import { mountStaticEngineStatusBanner, scheduleStaticPrefetch } from "./pages_ui.js?v=a140f47257";
-import { isMuted, playToggleSound, toggleMute } from "./feedback.js?v=a140f47257";
-import { createMascotWidget } from "./mascot.js?v=a140f47257";
-import { mountPaperView } from "./paper_view.js?v=a140f47257";
-import { loadPlaygroundStats } from "./playground_shared.js?v=a140f47257";
-import { mountQuizView } from "./quiz_view.js?v=a140f47257";
-import { mountStatsView } from "./stats_view.js?v=a140f47257";
-import { mountChickenRabbitView } from "./chicken_rabbit_view.js?v=a140f47257";
-import { mountTwentyFourView } from "./twenty_four_view.js?v=a140f47257";
+import { fetchMeta, generateQuiz } from "./api.js?v=ab4de8976b";
+import { mountStaticEngineStatusBanner, scheduleStaticPrefetch } from "./pages_ui.js?v=ab4de8976b";
+import { isMuted, playToggleSound, toggleMute } from "./feedback.js?v=ab4de8976b";
+import { createMascotWidget } from "./mascot.js?v=ab4de8976b";
+import { mountPaperView } from "./paper_view.js?v=ab4de8976b";
+import { openDailyCheckinModal } from "./daily_checkin.js?v=ab4de8976b";
+import { computeAvailableStars, computeCheckinStreak } from "./pet_shop_engine.js?v=ab4de8976b";
+import { getLocalDateKey, loadPlaygroundStats } from "./playground_shared.js?v=ab4de8976b";
+import { mountQuizView } from "./quiz_view.js?v=ab4de8976b";
+import { mountStatsView } from "./stats_view.js?v=ab4de8976b";
+import { mountChickenRabbitView } from "./chicken_rabbit_view.js?v=ab4de8976b";
+import { mountClockLabView } from "./clock_lab_view.js?v=ab4de8976b";
+import { mountGeometryPuzzleView } from "./geometry_puzzle_view.js?v=ab4de8976b";
+import { mountHanziCardsView } from "./hanzi_cards_view.js?v=ab4de8976b";
+import { mountPetShopView } from "./pet_shop_view.js?v=ab4de8976b";
+import { mountPkBattleView } from "./pk_battle_view.js?v=ab4de8976b";
+import { mountTreeLineView } from "./tree_line_view.js?v=ab4de8976b";
+import { mountTwentyFourView } from "./twenty_four_view.js?v=ab4de8976b";
+import { mountWordRelayView } from "./word_relay_view.js?v=ab4de8976b";
 import {
   clearChildren,
   el,
@@ -18,8 +27,8 @@ import {
   setPinyinEnabled,
   subscribePinyinChange,
   triggerPopAnimation,
-} from "./utils.js?v=a140f47257";
-import { mountWrongBookView } from "./wrong_book_view.js?v=a140f47257";
+} from "./utils.js?v=ab4de8976b";
+import { mountWrongBookView } from "./wrong_book_view.js?v=ab4de8976b";
 
 const DIFFICULTY_OPTIONS = [
   { value: "basic", label: "基础巩固", desc: "紧扣课本基础" },
@@ -130,12 +139,25 @@ async function refreshMeta() {
   }
 }
 
+const PLAYGROUND_HOME_ROUTES = new Set([
+  "quiz",
+  "game-24",
+  "game-chicken-rabbit",
+  "game-clock",
+  "game-tree",
+  "game-geo",
+  "game-relay",
+  "game-pk",
+  "game-hanzi",
+  "pet-shop",
+]);
+
 function navigateTo(view, options = {}) {
   cleanupCurrentView();
   appState.activeViewToken += 1;
   const viewToken = appState.activeViewToken;
   appState.view = view;
-  updateNavActive(view === "quiz" || view === "game-24" || view === "game-chicken-rabbit" ? "home" : view);
+  updateNavActive(PLAYGROUND_HOME_ROUTES.has(view) ? "home" : view);
 
   if (view === "home") {
     const homeView = renderHomeView();
@@ -150,6 +172,35 @@ function navigateTo(view, options = {}) {
     });
   } else if (view === "game-chicken-rabbit") {
     appState.activeQuizCleanup = mountChickenRabbitView(mainContainer, {
+      onBackHome: () => navigateTo("home"),
+    });
+  } else if (view === "game-clock") {
+    appState.activeQuizCleanup = mountClockLabView(mainContainer, {
+      onBackHome: () => navigateTo("home"),
+    });
+  } else if (view === "game-tree") {
+    appState.activeQuizCleanup = mountTreeLineView(mainContainer, {
+      onBackHome: () => navigateTo("home"),
+    });
+  } else if (view === "game-geo") {
+    appState.activeQuizCleanup = mountGeometryPuzzleView(mainContainer, {
+      onBackHome: () => navigateTo("home"),
+    });
+  } else if (view === "game-relay") {
+    appState.activeQuizCleanup = mountWordRelayView(mainContainer, {
+      onBackHome: () => navigateTo("home"),
+    });
+  } else if (view === "game-pk") {
+    appState.activeQuizCleanup = mountPkBattleView(mainContainer, {
+      onBackHome: () => navigateTo("home"),
+    });
+  } else if (view === "game-hanzi") {
+    appState.activeQuizCleanup = mountHanziCardsView(mainContainer, {
+      onBackHome: () => navigateTo("home"),
+    });
+  } else if (view === "pet-shop") {
+    appState.activeQuizCleanup = mountPetShopView(mainContainer, {
+      totalStars: Number(appState.meta.total_stars || 0),
       onBackHome: () => navigateTo("home"),
     });
   } else if (view === "paper") {
@@ -224,11 +275,82 @@ function renderHomeView() {
     bannerImg.style.display = "none";
   });
 
+  const pgStats = loadPlaygroundStats();
+  const todayKey = getLocalDateKey();
+  const checkinStreak = computeCheckinStreak(pgStats.checkinDates, todayKey);
+  const doneCheckinToday = (pgStats.checkinDates || []).includes(todayKey);
+
+  const shopBtn = el("button", {
+    type: "button",
+    className: "btn btn-secondary btn-sm",
+    text: `🐾 小柴犬小屋 (${computeAvailableStars(appState.meta.total_stars, pgStats.petShop)}⭐)`,
+    onclick: () => {
+      playToggleSound(true);
+      navigateTo("pet-shop");
+    },
+  });
+
+  const checkinBtn = el("button", {
+    type: "button",
+    className: "btn btn-ghost btn-sm",
+    text: doneCheckinToday ? `🔥 今日已打卡 (${checkinStreak}天)` : `📅 打卡日历 (${checkinStreak}天)`,
+    onclick: () => {
+      playToggleSound(true);
+      openDailyCheckinModal({
+        onStartQuickFive: () => startQuickFiveFromHome(),
+      });
+    },
+  });
+
+  const quickFiveBtn = el("button", {
+    type: "button",
+    className: "btn btn-primary btn-sm",
+    text: "⚡ 今日5题打卡",
+    onclick: () => {
+      playToggleSound(true);
+      startQuickFiveFromHome();
+    },
+  });
+
+  function updateHeroActionPills() {
+    const latestStats = loadPlaygroundStats();
+    const streak = computeCheckinStreak(latestStats.checkinDates, getLocalDateKey());
+    const doneToday = (latestStats.checkinDates || []).includes(getLocalDateKey());
+    const avail = computeAvailableStars(appState.meta.total_stars, latestStats.petShop);
+    shopBtn.textContent = `🐾 小柴犬小屋 (${avail}⭐)`;
+    checkinBtn.textContent = doneToday ? `🔥 今日已打卡 (${streak}天)` : `📅 打卡日历 (${streak}天)`;
+  }
+
+  const heroQuickRow = el("div", { className: "hero-quick-actions" }, [
+    quickFiveBtn,
+    checkinBtn,
+    shopBtn,
+  ]);
+
+  async function startQuickFiveFromHome() {
+    const requestToken = appState.activeViewToken;
+    quickFiveBtn.disabled = true;
+    try {
+      const session = await generateQuiz({
+        grade: appState.config.grade,
+        subject: "all",
+        difficulty: "mixed",
+        count: 5,
+        olympiad_ratio: 0.2,
+      });
+      if (requestToken !== appState.activeViewToken) return;
+      startQuizSession({ ...session, session_type: "normal" });
+    } catch {
+      quickFiveBtn.disabled = false;
+    }
+  }
+
   const heroCard = el("section", { className: "card home-hero-card" }, [
     el("div", { className: "hero-left" }, [
       el("span", { className: "hero-pill", text: "✨ 小学 1–6 年级全科智能出题" }),
       el("h1", { className: "hero-title", text: "每天开心刷一刷，知识星星装满袋！" }),
       todaySummaryNode,
+      heroQuickRow,
       mascot.el,
     ]),
     el("div", { className: "hero-right" }, [bannerImg]),
@@ -408,51 +530,49 @@ function renderHomeView() {
     el("div", { className: "start-btn-wrap" }, [startBtn]),
   ]);
 
-  const pgStats = loadPlaygroundStats();
-  const playgroundStrip = el("section", { className: "playground-strip", "aria-label": "趣味数学游乐场" }, [
-    el("button", {
-      type: "button",
-      className: "playground-entry-card is-24",
-      onclick: () => {
-        playToggleSound(true);
-        navigateTo("game-24");
-      },
-    }, [
-      el("div", { className: "pg-entry-icon", text: "🃏" }),
-      el("div", { className: "pg-entry-body" }, [
-        el("div", { className: "pg-entry-top" }, [
-          el("strong", { className: "pg-entry-title", text: "算24点 · 魔法扑克" }),
-          el("span", { className: "pg-entry-badge", text: `通关 ${pgStats.twentyFourWins} 局` }),
-        ]),
-        el("p", { className: "pg-entry-desc", text: "点两张牌和加减乘除，把四张牌变成24！" }),
-      ]),
-      el("span", { className: "pg-entry-go", text: "玩一局 →" }),
-    ]),
-    el("button", {
-      type: "button",
-      className: "playground-entry-card is-cr",
-      onclick: () => {
-        playToggleSound(true);
-        navigateTo("game-chicken-rabbit");
-      },
-    }, [
-      el("div", { className: "pg-entry-icon", text: "🐔🐰" }),
-      el("div", { className: "pg-entry-body" }, [
-        el("div", { className: "pg-entry-top" }, [
-          el("strong", { className: "pg-entry-title", text: "鸡兔同笼 · 大侦探" }),
-          el("span", { className: "pg-entry-badge", text: `破案 ${pgStats.chickenRabbitWins} 起` }),
-        ]),
-        el("p", { className: "pg-entry-desc", text: "吹口哨看动画“抬腿法”，秒懂经典奥数！" }),
-      ]),
-      el("span", { className: "pg-entry-go", text: "去破案 →" }),
-    ]),
-  ]);
+  const playgroundTiles = [
+    { route: "game-24", cls: "is-24", icon: "🃏", title: "算24点", desc: "扑克凑24", badge: `${pgStats.twentyFourWins}局` },
+    { route: "game-chicken-rabbit", cls: "is-cr", icon: "🐔🐰", title: "鸡兔同笼", desc: "动画抬腿法", badge: `${pgStats.chickenRabbitWins}起` },
+    { route: "game-clock", cls: "is-clock", icon: "🕒", title: "认钟表", desc: "拨指针学时间", badge: `${pgStats.clockWins}关` },
+    { route: "game-tree", cls: "is-tree", icon: "🌳", title: "植树问题", desc: "间隔小剧场", badge: `${pgStats.treeWins}题` },
+    { route: "game-geo", cls: "is-geo", icon: "🧩", title: "巧算周长", desc: "平移变长方形", badge: `${pgStats.geoWins}道` },
+    { route: "game-relay", cls: "is-relay", icon: "🏮", title: "飞花接龙", desc: "诗词与成语", badge: `${pgStats.relayWins}轮` },
+    { route: "game-pk", cls: "is-pk", icon: "⚔️", title: "双人PK", desc: "同屏抢答赛", badge: `${pgStats.pkMatches}场` },
+    { route: "game-hanzi", cls: "is-hanzi", icon: "✏️", title: "识字听写", desc: "笔顺与朗读", badge: "百宝箱" },
+  ];
+
+  const playgroundStrip = el(
+    "section",
+    { className: "playground-strip playground-grid-8", "aria-label": "趣味思维游乐场" },
+    playgroundTiles.map((tile) =>
+      el(
+        "button",
+        {
+          type: "button",
+          className: `playground-entry-card playground-mini-tile ${tile.cls}`,
+          onclick: () => {
+            playToggleSound(true);
+            navigateTo(tile.route);
+          },
+        },
+        [
+          el("div", { className: "pg-tile-head" }, [
+            el("span", { className: "pg-entry-icon pg-mini-icon", text: tile.icon }),
+            el("span", { className: "pg-entry-badge", text: tile.badge }),
+          ]),
+          el("strong", { className: "pg-entry-title", text: tile.title }),
+          el("p", { className: "pg-entry-desc", text: tile.desc }),
+        ],
+      ),
+    ),
+  );
 
   mainContainer.appendChild(el("div", { className: "home-layout" }, [heroCard, playgroundStrip, configCard]));
 
   return {
     refreshMetaDisplay() {
       updateTodaySummaryText();
+      updateHeroActionPills();
       renderSelectorChips();
     },
   };

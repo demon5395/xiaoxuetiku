@@ -1,4 +1,6 @@
-import { el } from "./utils.js?v=a140f47257";
+import { PET_SHOP_ITEMS } from "./pet_shop_engine.js?v=ab4de8976b";
+import { loadPlaygroundStats } from "./playground_shared.js?v=ab4de8976b";
+import { el } from "./utils.js?v=ab4de8976b";
 
 const IDLE_SRC = "./assets/mascot-idle.png";
 
@@ -114,7 +116,9 @@ export function createMascotWidget({
   });
 
   const stickerEl = el("span", { className: "mascot-sticker", text: "🐾" });
-  const stageEl = el("div", { className: "mascot-stage" }, [img, stickerEl]);
+  const gearHatEl = el("span", { className: "mascot-gear-hat", text: "" });
+  const gearAccEl = el("span", { className: "mascot-gear-acc", text: "" });
+  const stageEl = el("div", { className: "mascot-stage" }, [img, stickerEl, gearHatEl, gearAccEl]);
   const bubbleText = el("p", { className: "mascot-bubble-text", text: "" });
   const bubbleEl = el("div", { className: "mascot-bubble" }, [bubbleText]);
   const root = el(
@@ -168,6 +172,17 @@ export function createMascotWidget({
     syncImageForCurrentState();
   }
 
+  function refreshGear() {
+    const equipped = loadPlaygroundStats()?.petShop?.equipped || {};
+    const hatItem = PET_SHOP_ITEMS.find((it) => it.id === equipped.hat);
+    const accItem = PET_SHOP_ITEMS.find((it) => it.id === equipped.acc);
+    gearHatEl.textContent = hatItem ? hatItem.icon : "";
+    gearHatEl.classList.toggle("is-visible", Boolean(hatItem));
+    gearAccEl.textContent = accItem ? accItem.icon : "";
+    gearAccEl.classList.toggle("is-visible", Boolean(accItem));
+  }
+  refreshGear();
+
   setState(initialState, initialText);
   loadMascotManifest().then(() => {
     if (root.isConnected) {
@@ -178,5 +193,6 @@ export function createMascotWidget({
   return {
     el: root,
     setState,
+    refreshGear,
   };
 }

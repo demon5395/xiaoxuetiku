@@ -1,5 +1,5 @@
-import { annotatePinyinItems } from "./api.js?v=a140f47257";
-import { playToggleSound } from "./feedback.js?v=a140f47257";
+import { annotatePinyinItems } from "./api.js?v=ab4de8976b";
+import { playToggleSound } from "./feedback.js?v=ab4de8976b";
 import {
   clearChildren,
   el,
@@ -7,7 +7,7 @@ import {
   renderRubyContent,
   setPinyinEnabled,
   subscribePinyinChange,
-} from "./utils.js?v=a140f47257";
+} from "./utils.js?v=ab4de8976b";
 
 const PLAYGROUND_STORAGE_KEY = "primary_quiz_playground_stats_v1";
 
@@ -28,6 +28,18 @@ export function loadPlaygroundStats() {
     twentyFourStreak: 0,
     chickenRabbitWins: 0,
     chickenRabbitStreak: 0,
+    clockWins: 0,
+    treeWins: 0,
+    geoWins: 0,
+    relayWins: 0,
+    pkMatches: 0,
+    petShop: {
+      spentStars: 0,
+      unlockedItems: [],
+      equipped: { hat: null, acc: null },
+      affection: 0,
+    },
+    checkinDates: [],
   };
   const storage = safeStorage();
   if (!storage) return defaults;
@@ -40,10 +52,71 @@ export function loadPlaygroundStats() {
       twentyFourStreak: Number(parsed?.twentyFourStreak || 0),
       chickenRabbitWins: Number(parsed?.chickenRabbitWins || 0),
       chickenRabbitStreak: Number(parsed?.chickenRabbitStreak || 0),
+      clockWins: Number(parsed?.clockWins || 0),
+      treeWins: Number(parsed?.treeWins || 0),
+      geoWins: Number(parsed?.geoWins || 0),
+      relayWins: Number(parsed?.relayWins || 0),
+      pkMatches: Number(parsed?.pkMatches || 0),
+      petShop: {
+        spentStars: Number(parsed?.petShop?.spentStars || 0),
+        unlockedItems: Array.isArray(parsed?.petShop?.unlockedItems) ? parsed.petShop.unlockedItems : [],
+        equipped: {
+          hat: parsed?.petShop?.equipped?.hat || null,
+          acc: parsed?.petShop?.equipped?.acc || null,
+        },
+        affection: Number(parsed?.petShop?.affection || 0),
+      },
+      checkinDates: Array.isArray(parsed?.checkinDates) ? parsed.checkinDates : [],
     };
   } catch {
     return defaults;
   }
+}
+
+function savePlaygroundStats(stats) {
+  const storage = safeStorage();
+  if (storage) {
+    try {
+      storage.setItem(PLAYGROUND_STORAGE_KEY, JSON.stringify(stats));
+    } catch {
+      // Ignore quota errors.
+    }
+  }
+  return stats;
+}
+
+export function getLocalDateKey(now = new Date()) {
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+export function recordDailyCheckin(dateKey = getLocalDateKey()) {
+  const stats = loadPlaygroundStats();
+  if (!stats.checkinDates.includes(dateKey)) {
+    stats.checkinDates.push(dateKey);
+    stats.checkinDates.sort();
+    if (stats.checkinDates.length > 90) {
+      stats.checkinDates = stats.checkinDates.slice(-90);
+    }
+    savePlaygroundStats(stats);
+  }
+  return stats;
+}
+
+export function updatePetShopState(nextShopState) {
+  const stats = loadPlaygroundStats();
+  stats.petShop = {
+    spentStars: Number(nextShopState?.spentStars || 0),
+    unlockedItems: Array.isArray(nextShopState?.unlockedItems) ? nextShopState.unlockedItems.slice() : [],
+    equipped: {
+      hat: nextShopState?.equipped?.hat || null,
+      acc: nextShopState?.equipped?.acc || null,
+    },
+    affection: Number(nextShopState?.affection || 0),
+  };
+  return savePlaygroundStats(stats);
 }
 
 export function recordPlaygroundWin(gameKey) {
@@ -54,16 +127,18 @@ export function recordPlaygroundWin(gameKey) {
   } else if (gameKey === "chicken-rabbit") {
     stats.chickenRabbitWins += 1;
     stats.chickenRabbitStreak += 1;
+  } else if (gameKey === "clock") {
+    stats.clockWins += 1;
+  } else if (gameKey === "tree") {
+    stats.treeWins += 1;
+  } else if (gameKey === "geo") {
+    stats.geoWins += 1;
+  } else if (gameKey === "relay") {
+    stats.relayWins += 1;
+  } else if (gameKey === "pk") {
+    stats.pkMatches += 1;
   }
-  const storage = safeStorage();
-  if (storage) {
-    try {
-      storage.setItem(PLAYGROUND_STORAGE_KEY, JSON.stringify(stats));
-    } catch {
-      // Ignore quota errors.
-    }
-  }
-  return stats;
+  return savePlaygroundStats(stats);
 }
 
 export function createRubyBinder(rootNode) {

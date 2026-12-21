@@ -3,7 +3,7 @@ import {
   finishQuizSession,
   submitQuizAnswer,
   submitRetryAnswer,
-} from "./api.js?v=a140f47257";
+} from "./api.js?v=ab4de8976b";
 import {
   launchCelebration,
   playBadgeSound,
@@ -12,8 +12,10 @@ import {
   playToggleSound,
   playWrongSound,
   showFloatingStar,
-} from "./feedback.js?v=a140f47257";
-import { createMascotWidget } from "./mascot.js?v=a140f47257";
+} from "./feedback.js?v=ab4de8976b";
+import { createMascotWidget } from "./mascot.js?v=ab4de8976b";
+import { recordDailyCheckin } from "./playground_shared.js?v=ab4de8976b";
+import { isSpeechSupported, speakText, stopSpeaking } from "./tts_helper.js?v=ab4de8976b";
 import {
   clearChildren,
   createClockFigure,
@@ -32,7 +34,7 @@ import {
   setPinyinEnabled,
   subscribePinyinChange,
   triggerPopAnimation,
-} from "./utils.js?v=a140f47257";
+} from "./utils.js?v=ab4de8976b";
 
 const OPTION_LETTERS = ["A", "B", "C", "D"];
 
@@ -799,6 +801,19 @@ export function mountQuizView(
 
     questionCard.appendChild(buildQuestionMetaRow(q));
     const promptEl = el("h2", { className: "question-prompt", text: q.prompt });
+    if (isSpeechSupported()) {
+      const speakRow = el("div", { className: "question-speak-row" }, [
+        el("button", {
+          type: "button",
+          className: "btn btn-ghost btn-sm question-speak-btn",
+          text: q.subject === "english" ? "🔊 朗读英文" : "🔊 读题目",
+          onclick: () => {
+            speakText(q.prompt, { lang: q.subject === "english" ? "en-US" : "zh-CN", rate: 0.88 });
+          },
+        }),
+      ]);
+      questionCard.appendChild(speakRow);
+    }
     questionCard.appendChild(promptEl);
 
     const renderToken = ++questionRenderToken;
@@ -986,6 +1001,9 @@ export function mountQuizView(
         }
       }
       onSessionFinished?.();
+      if (!isRetry && Number(summary.answered_count || 0) >= 5) {
+        recordDailyCheckin();
+      }
 
       const accText = formatAccuracy(summary.correct_count, summary.answered_count);
       const great = summary.accuracy >= 0.8;
@@ -1044,6 +1062,7 @@ export function mountQuizView(
   renderQuestion();
 
   return () => {
+    stopSpeaking();
     activeQuestionView = null;
     if (typeof document !== "undefined" && document.body?.classList) {
       document.body.classList.remove("is-quiz-mode");
