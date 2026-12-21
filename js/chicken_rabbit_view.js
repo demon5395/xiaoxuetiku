@@ -3,7 +3,7 @@ import {
   computeRaiseLegsSimulation,
   diagnoseChickenRabbitGuess,
   generateChickenRabbitCase,
-} from "./chicken_rabbit_engine.js?v=9dc174c9e0";
+} from "./chicken_rabbit_engine.js?v=d1cd10e665";
 import {
   launchCelebration,
   playCorrectSound,
@@ -11,14 +11,14 @@ import {
   playToggleSound,
   playWrongSound,
   showFloatingStar,
-} from "./feedback.js?v=9dc174c9e0";
+} from "./feedback.js?v=d1cd10e665";
 import {
   buildPlaygroundHeader,
   createRubyBinder,
   loadPlaygroundStats,
   recordPlaygroundWin,
-} from "./playground_shared.js?v=9dc174c9e0";
-import { clearChildren, el, triggerPopAnimation } from "./utils.js?v=9dc174c9e0";
+} from "./playground_shared.js?v=d1cd10e665";
+import { clearChildren, el, triggerPopAnimation } from "./utils.js?v=d1cd10e665";
 
 const DIFFICULTIES = [
   { key: "easy", label: "🌱 萌芽小笼" },
@@ -124,7 +124,7 @@ export function mountChickenRabbitView(container, { onBackHome } = {}) {
       el("span", { className: "pill pill-timer", text: `🐾 合计：${c.totalMeasure} ${c.measureLabel}` }),
       el("span", {
         className: "pill cr-rule-pill",
-        text: `${c.iconA} ${c.legsA}${c.measureLabel.slice(-1)} · ${c.iconB} ${c.legsB}${c.measureLabel.slice(-1)}`,
+        text: `${c.iconA} ${c.legsA}${c.perUnitLabel} · ${c.iconB} ${c.legsB}${c.perUnitLabel}`,
       }),
     ]);
 
@@ -272,8 +272,8 @@ export function mountChickenRabbitView(container, { onBackHome } = {}) {
     const storyLine = el("p", { className: "cr-story-text" });
     ruby.bind(storyLine, c.prompt);
     const clueRow = el("div", { className: "cr-clue-row" }, [
-      el("span", { className: "pill pill-star", text: `🎯 目标总头/数：${c.totalItems} ${c.itemUnit}` }),
-      el("span", { className: "pill pill-timer", text: `🐾 目标${c.measureLabel}：${c.totalMeasure}` }),
+      el("span", { className: "pill pill-star", text: `🎯 ${c.totalTargetLabel}：${c.totalItems} ${c.itemUnit}` }),
+      el("span", { className: "pill pill-timer", text: `🐾 ${c.measureTargetLabel}：${c.totalMeasure}` }),
     ]);
     promptCard.append(storyLine, clueRow);
 
@@ -343,12 +343,11 @@ export function mountChickenRabbitView(container, { onBackHome } = {}) {
       ]);
     }
 
-    const measureChar = c.measureLabel.slice(-1);
     const steppersRow = el("div", { className: "cr-steppers-grid" }, [
-      buildStepper(c.iconA, c.nameA, c.legsA, measureChar, () => guessA, (v) => {
+      buildStepper(c.iconA, c.nameA, c.legsA, c.perUnitLabel, () => guessA, (v) => {
         guessA = v;
       }),
-      buildStepper(c.iconB, c.nameB, c.legsB, measureChar, () => guessB, (v) => {
+      buildStepper(c.iconB, c.nameB, c.legsB, c.perUnitLabel, () => guessB, (v) => {
         guessB = v;
       }),
     ]);
@@ -385,7 +384,7 @@ export function mountChickenRabbitView(container, { onBackHome } = {}) {
           playCorrectSound();
           setTimeout(() => playFinishSound(), 220);
           launchCelebration();
-          showFloatingStar(stageCard, "🎉 破案成功！");
+          showFloatingStar("🎉 破案成功！", stageCard);
           feedbackBox.className = "feedback-box feedback-success";
           ruby.bind(feedbackBox, `🎉 ${diag.feedbackText}`);
           showSteps = true;

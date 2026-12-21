@@ -2397,14 +2397,17 @@ body.is-quiz-mode .top-navbar {
 
 .pg-entry-icon {
   flex-shrink: 0;
-  width: 54px;
+  min-width: 56px;
   height: 54px;
+  padding: 0 8px;
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: 16px;
   background: #ffffff;
-  font-size: 26px;
+  font-size: 23px;
+  line-height: 1;
+  white-space: nowrap;
   box-shadow: 0 4px 12px rgba(47, 62, 92, 0.08);
 }
 
@@ -2859,9 +2862,10 @@ body.is-quiz-mode .top-navbar {
   }
 
   .pg-entry-icon {
-    width: 44px;
+    min-width: 48px;
     height: 44px;
-    font-size: 22px;
+    padding: 0 6px;
+    font-size: 19px;
   }
 
   .pg-entry-go {

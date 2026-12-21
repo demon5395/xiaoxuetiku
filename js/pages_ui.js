@@ -3,10 +3,10 @@ import {
   importBackupData,
   prefetchQuizResources,
   subscribeEngineStatus,
-} from "./api.js?v=9dc174c9e0";
-import { clearChildren, el, triggerBrowserDownload } from "./utils.js?v=9dc174c9e0";
+} from "./api.js?v=d1cd10e665";
+import { clearChildren, el, triggerBrowserDownload } from "./utils.js?v=d1cd10e665";
 
-const SW_VERSION = "9dc174c9e0-10761a51a724";
+const SW_VERSION = "d1cd10e665-10761a51a724";
 let prefetchTimer = null;
 
 export function scheduleStaticPrefetch(getConfig, isPinyinEnabledFn, { delayMs = 200 } = {}) {

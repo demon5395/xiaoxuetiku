@@ -3,7 +3,7 @@
  * Direct parity port of backend/subjects/arithmetic_drill.py.
  */
 
-import { validateQuestion } from "./quiz_engine_js.js?v=9dc174c9e0";
+import { validateQuestion } from "./quiz_engine_js.js?v=d1cd10e665";
 
 export const MAX_ARITHMETIC_COUNT = 100;
 

@@ -16,6 +16,9 @@ export const CHICKEN_RABBIT_SCENARIOS = Object.freeze({
     itemUnit: "只",
     headLabel: "个头",
     measureLabel: "条腿",
+    totalTargetLabel: "总头数",
+    measureTargetLabel: "总腿数",
+    perUnitLabel: "条腿",
     liftVerb: "抬起 2 条腿（小鸡就腾空飞起来啦！）",
     buildPrompt(totalItems, totalMeasure) {
       return `草地围栏里关着小鸡和小兔，数一数一共有 ${totalItems} 个头，${totalMeasure} 条腿。笼子里各有几只小鸡、几只小兔？`;
@@ -33,6 +36,9 @@ export const CHICKEN_RABBIT_SCENARIOS = Object.freeze({
     itemUnit: "辆",
     headLabel: "辆车",
     measureLabel: "个轮子",
+    totalTargetLabel: "总车数",
+    measureTargetLabel: "总轮子数",
+    perUnitLabel: "个轮子",
     liftVerb: "每辆车先拆下 2 个轮子",
     buildPrompt(totalItems, totalMeasure) {
       return `校园车棚里停着自行车和三轮车共 ${totalItems} 辆，一共有 ${totalMeasure} 个轮子。自行车和三轮车各有几辆？`;
@@ -50,6 +56,9 @@ export const CHICKEN_RABBIT_SCENARIOS = Object.freeze({
     itemUnit: "条",
     headLabel: "条船",
     measureLabel: "位同学",
+    totalTargetLabel: "总船数",
+    measureTargetLabel: "总人数",
+    perUnitLabel: "人",
     liftVerb: "假设每条船上先坐 4 位同学",
     buildPrompt(totalItems, totalMeasure) {
       return `同学们去公园划船，一共租了 ${totalItems} 条船，刚好坐满 ${totalMeasure} 位同学（小船坐 4 人，大船坐 6 人）。大船和小船各租了几条？`;
@@ -67,6 +76,9 @@ export const CHICKEN_RABBIT_SCENARIOS = Object.freeze({
     itemUnit: "只",
     headLabel: "只小动物",
     measureLabel: "条腿",
+    totalTargetLabel: "总只数",
+    measureTargetLabel: "总腿数",
+    perUnitLabel: "条腿",
     liftVerb: "每只小动物先收起 4 条腿",
     buildPrompt(totalItems, totalMeasure) {
       return `水族馆里住着小海龟（4 条腿）和小章鱼（8 条腿），共有 ${totalItems} 只，合计 ${totalMeasure} 条腿。小海龟和小章鱼各有几只？`;
@@ -141,6 +153,9 @@ export function generateChickenRabbitCase(
     itemUnit: scenario.itemUnit,
     headLabel: scenario.headLabel,
     measureLabel: scenario.measureLabel,
+    totalTargetLabel: scenario.totalTargetLabel,
+    measureTargetLabel: scenario.measureTargetLabel,
+    perUnitLabel: scenario.perUnitLabel,
     liftVerb: scenario.liftVerb,
     countA,
     countB,

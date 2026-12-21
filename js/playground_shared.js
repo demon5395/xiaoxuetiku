@@ -1,5 +1,5 @@
-import { annotatePinyinItems } from "./api.js?v=9dc174c9e0";
-import { playToggleSound } from "./feedback.js?v=9dc174c9e0";
+import { annotatePinyinItems } from "./api.js?v=d1cd10e665";
+import { playToggleSound } from "./feedback.js?v=d1cd10e665";
 import {
   clearChildren,
   el,
@@ -7,7 +7,7 @@ import {
   renderRubyContent,
   setPinyinEnabled,
   subscribePinyinChange,
-} from "./utils.js?v=9dc174c9e0";
+} from "./utils.js?v=d1cd10e665";
 
 const PLAYGROUND_STORAGE_KEY = "primary_quiz_playground_stats_v1";
 
@@ -72,7 +72,7 @@ export function createRubyBinder(rootNode) {
   let reqToken = 0;
 
   function applyEntry(node, text) {
-    if (!node || !node.isConnected) return;
+    if (!node) return;
     if (!isPinyinEnabled()) {
       renderRubyContent(node, null, text);
       return;
@@ -93,7 +93,6 @@ export function createRubyBinder(rootNode) {
 
     const missingTexts = [];
     for (const [node, text] of entries.entries()) {
-      if (!node.isConnected) continue;
       if (text && !cache.has(text) && !missingTexts.includes(text)) {
         missingTexts.push(text);
       }
@@ -125,6 +124,16 @@ export function createRubyBinder(rootNode) {
     }
   }
 
+  let scheduledMicrotask = false;
+  function scheduleSync() {
+    if (scheduledMicrotask) return;
+    scheduledMicrotask = true;
+    queueMicrotask(() => {
+      scheduledMicrotask = false;
+      syncAll();
+    });
+  }
+
   const unsub = subscribePinyinChange(() => {
     syncAll();
   });
@@ -135,7 +144,7 @@ export function createRubyBinder(rootNode) {
       entries.set(node, safeText);
       applyEntry(node, safeText);
       if (isPinyinEnabled() && safeText && !cache.has(safeText)) {
-        syncAll();
+        scheduleSync();
       }
       return node;
     },

@@ -5,20 +5,20 @@ import {
   playToggleSound,
   playWrongSound,
   showFloatingStar,
-} from "./feedback.js?v=9dc174c9e0";
+} from "./feedback.js?v=d1cd10e665";
 import {
   buildPlaygroundHeader,
   createRubyBinder,
   loadPlaygroundStats,
   recordPlaygroundWin,
-} from "./playground_shared.js?v=9dc174c9e0";
+} from "./playground_shared.js?v=d1cd10e665";
 import {
   OP_SYMBOLS,
   applyOperationStep,
   dealTwentyFourPuzzle,
   isTwentyFour,
-} from "./twenty_four_engine.js?v=9dc174c9e0";
-import { clearChildren, el, triggerPopAnimation } from "./utils.js?v=9dc174c9e0";
+} from "./twenty_four_engine.js?v=d1cd10e665";
+import { clearChildren, el, triggerPopAnimation } from "./utils.js?v=d1cd10e665";
 
 const SUITS = ["♠️", "♥️", "♣️", "♦️"];
 const CARD_TONES = ["is-rose", "is-sky", "is-sun", "is-mint"];
@@ -190,7 +190,7 @@ export function mountTwentyFourView(container, { onBackHome } = {}) {
         playCorrectSound();
         setTimeout(() => playFinishSound(), 220);
         launchCelebration();
-        showFloatingStar(cardsGrid, "+1 🌟 凑出24！");
+        showFloatingStar("+1 🌟 凑出24！", cardsGrid);
         showFeedback(`🎉 太厉害啦！算式：${cards[0].expr} = 24！`, "success");
       } else {
         playWrongSound();

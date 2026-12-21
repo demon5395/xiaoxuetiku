@@ -1,7 +1,7 @@
 /* Service Worker caching versioned static assets and lazy-loaded JSON banks. */
 "use strict";
 
-const APP_CACHE = "primary-quiz-app-9dc174c9e0-10761a51a724";
+const APP_CACHE = "primary-quiz-app-d1cd10e665-10761a51a724";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(self.skipWaiting());
