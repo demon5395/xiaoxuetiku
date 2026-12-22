@@ -3,10 +3,14 @@ import {
   importBackupData,
   prefetchQuizResources,
   subscribeEngineStatus,
-} from "./api.js?v=c2e31204e0";
-import { clearChildren, el, triggerBrowserDownload } from "./utils.js?v=c2e31204e0";
+} from "./api.js?v=f875a54271";
+import {
+  exportPlaygroundBackupState,
+  restorePlaygroundBackupState,
+} from "./playground_shared.js?v=f875a54271";
+import { clearChildren, el, triggerBrowserDownload } from "./utils.js?v=f875a54271";
 
-const SW_VERSION = "c2e31204e0-10761a51a724";
+const SW_VERSION = "f875a54271-f779dbe0682d";
 let prefetchTimer = null;
 
 export function scheduleStaticPrefetch(getConfig, isPinyinEnabledFn, { delayMs = 200 } = {}) {
@@ -102,7 +106,17 @@ export function mountBackupCard(statsWrap, { onImported } = {}) {
     statusText.textContent = "";
     try {
       const jsonText = await exportBackupData();
-      const blob = new Blob([jsonText], { type: "application/json;charset=utf-8" });
+      let combinedText = jsonText;
+      try {
+        const parsed = JSON.parse(jsonText);
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+          parsed.playground_stats = exportPlaygroundBackupState();
+          combinedText = JSON.stringify(parsed, null, 2);
+        }
+      } catch {
+        // Keep base JSON if parsing unexpectedly fails.
+      }
+      const blob = new Blob([combinedText], { type: "application/json;charset=utf-8" });
       triggerBrowserDownload(blob, "primary-quiz-backup.json");
       statusText.textContent = "✅ 已导出备份文件 primary-quiz-backup.json，请妥善保存。";
     } catch (err) {
@@ -125,6 +139,14 @@ export function mountBackupCard(statsWrap, { onImported } = {}) {
     try {
       const rawText = await file.text();
       await importBackupData(rawText);
+      try {
+        const parsed = JSON.parse(rawText);
+        if (parsed?.playground_stats) {
+          restorePlaygroundBackupState(parsed.playground_stats);
+        }
+      } catch {
+        // Base backup already validated and restored.
+      }
       statusText.textContent = "✅ 学习记录已恢复，正在刷新页面数据…";
       onImported?.();
       if (typeof window !== "undefined") {

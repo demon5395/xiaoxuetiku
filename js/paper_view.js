@@ -1,4 +1,4 @@
-import { downloadPaperPdf, generatePaper } from "./api.js?v=c2e31204e0";
+import { downloadPaperPdf, generatePaper } from "./api.js?v=f875a54271";
 import {
   buildDefaultPaperTitle,
   buildPaperPayload,
@@ -8,11 +8,12 @@ import {
   getSubjectIcon,
   getSubjectLabel,
   isPinyinEnabled,
+  isWeChatBrowser,
   setBannerMessage,
   subscribePinyinChange,
   syncArithmeticPresentationPaper,
   triggerBrowserDownload,
-} from "./utils.js?v=c2e31204e0";
+} from "./utils.js?v=f875a54271";
 
 const A4_PREVIEW_NATURAL_WIDTH = 824;
 const A4_PREVIEW_NATURAL_HEIGHT = 1160;
@@ -1107,13 +1108,20 @@ export function mountPaperView(container, appState, options = {}) {
     } catch (err) {
       if (disposed || !root.isConnected) return;
       if (err && err.code === "PDF_BROWSER_UNAVAILABLE") {
-        const opened = printPreviewIframe(previewIframe);
-        setBannerMessage(
-          previewFallbackBox,
-          opened
-            ? "未检测到本机 Edge 或 Chrome 浏览器，已自动为您打开浏览器打印窗口：请在打印机选项中选择「另存为 PDF」保存。"
-            : "未检测到本机 Edge 或 Chrome 浏览器，且未能自动打开打印窗口；请先点击右侧「🖨️ 浏览器打印」并选择「另存为 PDF」保存。",
-        );
+        if (isWeChatBrowser()) {
+          setBannerMessage(
+            previewFallbackBox,
+            "📱 检测到当前正在微信内置浏览器中打开：微信不支持直接打印或另存 PDF。请点击右上角「···」选择「在默认浏览器中打开」（如 Safari / Chrome）后再导出！",
+          );
+        } else {
+          const opened = printPreviewIframe(previewIframe);
+          setBannerMessage(
+            previewFallbackBox,
+            opened
+              ? "未检测到本机 Edge 或 Chrome 浏览器，已自动为您打开浏览器打印窗口：请在打印机选项中选择「另存为 PDF」保存。"
+              : "未检测到本机 Edge 或 Chrome 浏览器，且未能自动打开打印窗口；请先点击右侧「🖨️ 浏览器打印」并选择「另存为 PDF」保存。",
+          );
+        }
       } else {
         setBannerMessage(previewErrorBox, err?.message || "导出 PDF 失败，请稍后重试。");
       }
@@ -1211,6 +1219,13 @@ export function mountPaperView(container, appState, options = {}) {
 
   printBtn.addEventListener("click", () => {
     if (!state.previewHtml) return;
+    if (isWeChatBrowser()) {
+      setBannerMessage(
+        previewFallbackBox,
+        "📱 检测到当前正在微信内打开：微信内置浏览器通常屏蔽打印窗口，请点右上角「···」选择「在默认浏览器中打开」后再打印或另存 PDF！",
+      );
+      return;
+    }
     const ok = printPreviewIframe(previewIframe);
     if (!ok) {
       setBannerMessage(previewErrorBox, "当前预览尚未就绪，请先重新生成试卷再尝试打印。");

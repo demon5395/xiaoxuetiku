@@ -1,10 +1,21 @@
-/* Service Worker caching versioned static assets and lazy-loaded JSON banks. */
+/* Service Worker pre-caching core app shell & caching versioned static assets + JSON banks. */
 "use strict";
 
-const APP_CACHE = "primary-quiz-app-c2e31204e0-10761a51a724";
+const APP_CACHE = "primary-quiz-app-f875a54271-f779dbe0682d";
+const PRECACHE_SHELL = ["./", "./index.html", "./styles/main.css?v=f875a54271", "./js/api.js?v=f875a54271", "./js/app.js?v=f875a54271", "./js/arithmetic_drill_js.js?v=f875a54271", "./js/chicken_rabbit_engine.js?v=f875a54271", "./js/chicken_rabbit_view.js?v=f875a54271", "./js/clock_lab_engine.js?v=f875a54271", "./js/clock_lab_view.js?v=f875a54271", "./js/daily_checkin.js?v=f875a54271", "./js/feedback.js?v=f875a54271", "./js/geometry_puzzle_engine.js?v=f875a54271", "./js/geometry_puzzle_view.js?v=f875a54271", "./js/grader_js.js?v=f875a54271", "./js/hanzi_cards_engine.js?v=f875a54271", "./js/hanzi_cards_view.js?v=f875a54271", "./js/mascot.js?v=f875a54271", "./js/pages_ui.js?v=f875a54271", "./js/paper_js.js?v=f875a54271", "./js/paper_view.js?v=f875a54271", "./js/pet_shop_engine.js?v=f875a54271", "./js/pet_shop_view.js?v=f875a54271", "./js/pinyin_js.js?v=f875a54271", "./js/pk_battle_engine.js?v=f875a54271", "./js/pk_battle_view.js?v=f875a54271", "./js/playground_shared.js?v=f875a54271", "./js/quiz_engine_js.js?v=f875a54271", "./js/quiz_view.js?v=f875a54271", "./js/repo_js.js?v=f875a54271", "./js/stats_view.js?v=f875a54271", "./js/tree_line_engine.js?v=f875a54271", "./js/tree_line_view.js?v=f875a54271", "./js/tts_helper.js?v=f875a54271", "./js/twenty_four_engine.js?v=f875a54271", "./js/twenty_four_view.js?v=f875a54271", "./js/utils.js?v=f875a54271", "./js/word_relay_engine.js?v=f875a54271", "./js/word_relay_view.js?v=f875a54271", "./js/wrong_book_view.js?v=f875a54271"];
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(self.skipWaiting());
+  event.waitUntil(
+    caches
+      .open(APP_CACHE)
+      .then((cache) => {
+        if (Array.isArray(PRECACHE_SHELL) && PRECACHE_SHELL.length > 0) {
+          return cache.addAll(PRECACHE_SHELL).catch(() => {});
+        }
+        return Promise.resolve();
+      })
+      .then(() => self.skipWaiting()),
+  );
 });
 
 self.addEventListener("activate", (event) => {

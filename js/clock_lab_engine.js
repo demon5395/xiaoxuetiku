@@ -22,6 +22,33 @@ export function stepClockTime(hour, minute, deltaMinutes) {
   return { hour: nextHour, minute: nextMinute };
 }
 
+/**
+ * Convert pointer offset (dx, dy from clock center) into snapped { hour, minute }.
+ * Outer ring (> 44% radius) turns the minute hand with smooth 12-o'clock hour rollover;
+ * inner ring (<= 44% radius) sets the hour hand directly.
+ */
+export function updateClockFromPointer(curHour, curMinute, dx, dy, radius) {
+  const r = Math.hypot(dx, dy);
+  let deg = (Math.atan2(dx, -dy) * 180) / Math.PI;
+  if (deg < 0) deg += 360;
+
+  if (r <= radius * 0.44) {
+    const hTick = Math.round(deg / 30) % 12;
+    return { hour: hTick === 0 ? 12 : hTick, minute: ((curMinute % 60) + 60) % 60 };
+  }
+
+  const nextMin = (Math.round(deg / 30) * 5) % 60;
+  const prevMin = ((curMinute % 60) + 60) % 60;
+  let h = normalizeClockHour(curHour);
+  // Smooth rollover when crossing 12 o'clock between 50/55 and 0/5/10
+  if (prevMin >= 45 && nextMin <= 15) {
+    h = normalizeClockHour(h + 1);
+  } else if (prevMin <= 15 && nextMin >= 45) {
+    h = normalizeClockHour(h - 1);
+  }
+  return { hour: h, minute: nextMin };
+}
+
 export function formatClockCn(hour, minute) {
   const h = normalizeClockHour(hour);
   const m = ((Number(minute) % 60) + 60) % 60;

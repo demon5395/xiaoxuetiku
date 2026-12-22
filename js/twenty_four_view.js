@@ -5,20 +5,21 @@ import {
   playToggleSound,
   playWrongSound,
   showFloatingStar,
-} from "./feedback.js?v=c2e31204e0";
+} from "./feedback.js?v=f875a54271";
 import {
   buildPlaygroundHeader,
   createRubyBinder,
   loadPlaygroundStats,
   recordPlaygroundWin,
-} from "./playground_shared.js?v=c2e31204e0";
+} from "./playground_shared.js?v=f875a54271";
 import {
   OP_SYMBOLS,
   applyOperationStep,
   dealTwentyFourPuzzle,
   isTwentyFour,
-} from "./twenty_four_engine.js?v=c2e31204e0";
-import { clearChildren, el, triggerPopAnimation } from "./utils.js?v=c2e31204e0";
+  solveTwentyFour,
+} from "./twenty_four_engine.js?v=f875a54271";
+import { clearChildren, el, triggerPopAnimation } from "./utils.js?v=f875a54271";
 
 const SUITS = ["♠️", "♥️", "♣️", "♦️"];
 const CARD_TONES = ["is-rose", "is-sky", "is-sun", "is-mint"];
@@ -27,6 +28,7 @@ const DIFFICULTIES = [
   { key: "easy", label: "🌱 萌芽入门", desc: "加减乘基础" },
   { key: "medium", label: "🌟 快乐进阶", desc: "加减乘除综合" },
   { key: "hard", label: "👑 大师挑战", desc: "巧用分数凑24" },
+  { key: "custom", label: "🔍 自定义查解法", desc: "输4张牌测算" },
 ];
 
 const OPERATORS = [
@@ -73,6 +75,8 @@ export function mountTwentyFourView(container, { onBackHome } = {}) {
   }
 
   const diffBar = el("div", { className: "playground-pill-bar" });
+  const customBar = el("div", { className: "tf-custom-bar is-hidden" });
+  const customVals = ["3", "3", "8", "8"];
   const stageCard = el("section", { className: "card tf-stage-card" });
   const bannerPrompt = el("p", { className: "tf-guide-text" });
   const cardsGrid = el("div", { className: "tf-cards-grid" });
@@ -85,6 +89,7 @@ export function mountTwentyFourView(container, { onBackHome } = {}) {
 
   stageCard.append(
     diffBar,
+    customBar,
     bannerPrompt,
     cardsGrid,
     formulaBar,
@@ -107,6 +112,10 @@ export function mountTwentyFourView(container, { onBackHome } = {}) {
 
   function startNewPuzzle(nextDiff = difficulty) {
     difficulty = nextDiff;
+    if (difficulty === "custom") {
+      applyCustomCards();
+      return;
+    }
     currentPuzzle = dealTwentyFourPuzzle(difficulty, { excludeKey: currentPuzzle?.key || "" });
     cards = makeInitialCards(currentPuzzle.numbers);
     history = [];
@@ -115,6 +124,37 @@ export function mountTwentyFourView(container, { onBackHome } = {}) {
     solvedThisRound = false;
     hintBox.className = "tf-hint-box is-hidden";
     hideFeedback();
+    renderAll();
+  }
+
+  function applyCustomCards() {
+    const nums = customVals.map((v) => Number.parseInt(v, 10));
+    if (nums.some((n) => !Number.isInteger(n) || n < 1 || n > 13)) {
+      playWrongSound();
+      showFeedback("请输入 4 个 1 到 13 之间的整数扑克点数（A=1, J=11, Q=12, K=13）哦！", "warn");
+      renderAll();
+      return;
+    }
+    const sol = solveTwentyFour(nums);
+    currentPuzzle = {
+      key: nums.slice().sort((a, b) => a - b).join(","),
+      difficulty: "custom",
+      numbers: nums,
+      solution: sol,
+    };
+    cards = makeInitialCards(nums);
+    history = [];
+    selectedIdx = null;
+    selectedOp = null;
+    solvedThisRound = false;
+    hintBox.className = "tf-hint-box is-hidden";
+    if (!sol) {
+      playWrongSound();
+      showFeedback(`这 4 张牌（${nums.join("、")}）无法通过加减乘除算出 24 哦，换一张牌试试！`, "warn");
+    } else {
+      playToggleSound(true);
+      showFeedback(`已把（${nums.join("、")}）摆上牌桌，这副牌有解法！试试点牌凑出 24，或点「看答案」吧！`, "info");
+    }
     renderAll();
   }
 
@@ -235,6 +275,39 @@ export function mountTwentyFourView(container, { onBackHome } = {}) {
     playToggleSound(false);
   }
 
+  function renderCustomBar() {
+    clearChildren(customBar);
+    if (difficulty !== "custom") {
+      customBar.classList.add("is-hidden");
+      return;
+    }
+    customBar.classList.remove("is-hidden");
+    const inputs = customVals.map((val, i) => {
+      const inp = el("input", {
+        type: "number",
+        min: "1",
+        max: "13",
+        className: "tf-custom-num-input",
+        value: val,
+        "aria-label": `第 ${i + 1} 张牌`,
+      });
+      inp.addEventListener("input", () => {
+        customVals[i] = inp.value;
+      });
+      return inp;
+    });
+    customBar.append(
+      el("span", { className: "tf-custom-label", text: "输入 4 张牌（1–13）：" }),
+      el("div", { className: "tf-custom-inputs" }, inputs),
+      el("button", {
+        type: "button",
+        className: "btn btn-primary btn-sm",
+        text: "✨ 测算并摆上桌",
+        onclick: applyCustomCards,
+      }),
+    );
+  }
+
   function renderDiffBar() {
     clearChildren(diffBar);
     DIFFICULTIES.forEach((item) => {
@@ -251,6 +324,7 @@ export function mountTwentyFourView(container, { onBackHome } = {}) {
       );
       diffBar.appendChild(btn);
     });
+    renderCustomBar();
   }
 
   function renderBoard() {
@@ -362,12 +436,14 @@ export function mountTwentyFourView(container, { onBackHome } = {}) {
       type: "button",
       className: "btn btn-secondary",
       text: "💡 提示",
+      disabled: !currentPuzzle.solution,
       onclick: showFirstStepHint,
     });
     const ansBtn = el("button", {
       type: "button",
       className: "btn btn-secondary",
       text: "📖 看答案",
+      disabled: !currentPuzzle.solution,
       onclick: showFullSolution,
     });
     const nextBtn = el("button", {

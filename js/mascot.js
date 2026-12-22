@@ -1,6 +1,69 @@
-import { PET_SHOP_ITEMS } from "./pet_shop_engine.js?v=c2e31204e0";
-import { loadPlaygroundStats } from "./playground_shared.js?v=c2e31204e0";
-import { el } from "./utils.js?v=c2e31204e0";
+import { loadPlaygroundStats } from "./playground_shared.js?v=f875a54271";
+import { clearChildren, el } from "./utils.js?v=f875a54271";
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+function mkSvgNode(tag, attrs = {}) {
+  const node = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+  return node;
+}
+
+function buildGearSvg(itemId) {
+  if (!itemId || typeof document === "undefined") return null;
+  const svg = mkSvgNode("svg", { viewBox: "0 0 64 40", class: "mascot-gear-svg", "aria-hidden": "true" });
+  if (itemId === "hat_cap") {
+    svg.append(
+      mkSvgNode("path", { d: "M12 28 C12 12, 52 12, 52 28 Z", fill: "#3b82f6", stroke: "#1e3a8a", "stroke-width": 2 }),
+      mkSvgNode("path", { d: "M10 28 H58 C58 33, 46 34, 34 32 H12 Z", fill: "#ef4444", stroke: "#1e3a8a", "stroke-width": 2 }),
+      mkSvgNode("circle", { cx: 32, cy: 19, r: 4, fill: "#fde047" }),
+    );
+    return svg;
+  }
+  if (itemId === "hat_grad") {
+    svg.append(
+      mkSvgNode("polygon", { points: "32,6 60,16 32,26 4,16", fill: "#1e293b", stroke: "#0f172a", "stroke-width": 2 }),
+      mkSvgNode("path", { d: "M16 21 V31 C24 35, 40 35, 48 31 V21", fill: "#334155", stroke: "#0f172a", "stroke-width": 2 }),
+      mkSvgNode("line", { x1: 54, y1: 18, x2: 54, y2: 34, stroke: "#facc15", "stroke-width": 2.5 }),
+      mkSvgNode("circle", { cx: 54, cy: 35, r: 3, fill: "#facc15" }),
+    );
+    return svg;
+  }
+  if (itemId === "hat_crown") {
+    svg.append(
+      mkSvgNode("path", { d: "M10 34 L14 12 L25 23 L32 8 L39 23 L50 12 L54 34 Z", fill: "#facc15", stroke: "#b45309", "stroke-width": 2.2 }),
+      mkSvgNode("circle", { cx: 32, cy: 25, r: 3.5, fill: "#ef4444" }),
+      mkSvgNode("circle", { cx: 20, cy: 27, r: 2.5, fill: "#3b82f6" }),
+      mkSvgNode("circle", { cx: 44, cy: 27, r: 2.5, fill: "#10b981" }),
+    );
+    return svg;
+  }
+  if (itemId === "acc_glasses") {
+    svg.append(
+      mkSvgNode("rect", { x: 6, y: 12, width: 22, height: 15, rx: 5, fill: "#1e293b", stroke: "#facc15", "stroke-width": 2.2 }),
+      mkSvgNode("rect", { x: 36, y: 12, width: 22, height: 15, rx: 5, fill: "#1e293b", stroke: "#facc15", "stroke-width": 2.2 }),
+      mkSvgNode("line", { x1: 28, y1: 18, x2: 36, y2: 18, stroke: "#facc15", "stroke-width": 2.5 }),
+    );
+    return svg;
+  }
+  if (itemId === "acc_bag") {
+    svg.append(
+      mkSvgNode("rect", { x: 14, y: 8, width: 36, height: 28, rx: 9, fill: "#f97316", stroke: "#9a3412", "stroke-width": 2.2 }),
+      mkSvgNode("rect", { x: 20, y: 18, width: 24, height: 14, rx: 5, fill: "#ffedd5", stroke: "#9a3412", "stroke-width": 1.6 }),
+      mkSvgNode("path", { d: "M24 8 C24 2, 40 2, 40 8", fill: "none", stroke: "#9a3412", "stroke-width": 2.5 }),
+    );
+    return svg;
+  }
+  if (itemId === "acc_ribbon") {
+    svg.append(
+      mkSvgNode("path", { d: "M32 20 L10 8 V32 Z", fill: "#f43f5e", stroke: "#9f1239", "stroke-width": 2 }),
+      mkSvgNode("path", { d: "M32 20 L54 8 V32 Z", fill: "#f43f5e", stroke: "#9f1239", "stroke-width": 2 }),
+      mkSvgNode("circle", { cx: 32, cy: 20, r: 5.5, fill: "#fda4af", stroke: "#9f1239", "stroke-width": 2 }),
+    );
+    return svg;
+  }
+  return null;
+}
 
 const IDLE_SRC = "./assets/mascot-idle.png";
 
@@ -174,12 +237,14 @@ export function createMascotWidget({
 
   function refreshGear() {
     const equipped = loadPlaygroundStats()?.petShop?.equipped || {};
-    const hatItem = PET_SHOP_ITEMS.find((it) => it.id === equipped.hat);
-    const accItem = PET_SHOP_ITEMS.find((it) => it.id === equipped.acc);
-    gearHatEl.textContent = hatItem ? hatItem.icon : "";
-    gearHatEl.classList.toggle("is-visible", Boolean(hatItem));
-    gearAccEl.textContent = accItem ? accItem.icon : "";
-    gearAccEl.classList.toggle("is-visible", Boolean(accItem));
+    clearChildren(gearHatEl);
+    clearChildren(gearAccEl);
+    const hatSvg = buildGearSvg(equipped.hat);
+    const accSvg = buildGearSvg(equipped.acc);
+    if (hatSvg) gearHatEl.appendChild(hatSvg);
+    gearHatEl.classList.toggle("is-visible", Boolean(hatSvg));
+    if (accSvg) gearAccEl.appendChild(accSvg);
+    gearAccEl.classList.toggle("is-visible", Boolean(accSvg));
   }
   refreshGear();
 

@@ -2,19 +2,21 @@ import {
   playCorrectSound,
   playToggleSound,
   showFloatingStar,
-} from "./feedback.js?v=c2e31204e0";
+} from "./feedback.js?v=f875a54271";
 import {
   DICTATION_WORDS,
   HANZI_CONFUSABLES,
   HANZI_POLYPHONES,
   HANZI_STROKE_CARDS,
-} from "./hanzi_cards_engine.js?v=c2e31204e0";
+} from "./hanzi_cards_engine.js?v=f875a54271";
 import {
   buildPlaygroundHeader,
   createRubyBinder,
-} from "./playground_shared.js?v=c2e31204e0";
-import { isSpeechSupported, speakText } from "./tts_helper.js?v=c2e31204e0";
-import { clearChildren, el } from "./utils.js?v=c2e31204e0";
+  loadPlaygroundStats,
+  toggleReviewWord,
+} from "./playground_shared.js?v=f875a54271";
+import { isSpeechSupported, speakText } from "./tts_helper.js?v=f875a54271";
+import { clearChildren, el } from "./utils.js?v=f875a54271";
 
 const TABS = [
   { key: "poly", label: "🔊 多音字宝库" },
@@ -28,6 +30,8 @@ export function mountHanziCardsView(container, { onBackHome } = {}) {
 
   let activeTab = "poly";
   let dictLangFilter = "all";
+  let dictGradeFilter = "all";
+  let onlyReview = false;
   let dictIdx = 0;
   let dictRevealed = false;
   let dictCountDone = 0;
@@ -73,7 +77,12 @@ export function mountHanziCardsView(container, { onBackHome } = {}) {
     const grid = el("div", { className: "hanzi-cards-grid" });
     HANZI_POLYPHONES.forEach((item) => {
       const card = el("article", { className: "hanzi-card" }, [
-        el("div", { className: "hanzi-big-char", text: item.char }),
+        el("div", { className: "hanzi-stroke-head" }, [
+          el("div", { className: "hanzi-big-char", text: item.char }),
+          item.gradeGroup
+            ? el("span", { className: "pill", text: `${item.gradeGroup}年级` })
+            : null,
+        ]),
         el(
           "div",
           { className: "hanzi-readings-list" },
@@ -157,11 +166,21 @@ export function mountHanziCardsView(container, { onBackHome } = {}) {
   }
 
   function renderDictation() {
-    const pool = DICTATION_WORDS.filter((w) => dictLangFilter === "all" || w.lang === dictLangFilter);
-    const current = pool[dictIdx % pool.length];
+    const pgStats = loadPlaygroundStats();
+    const reviewSet = new Set(pgStats.reviewWords || []);
+
+    let pool = DICTATION_WORDS.filter(
+      (w) =>
+        (dictLangFilter === "all" || w.lang === dictLangFilter) &&
+        (dictGradeFilter === "all" || w.gradeGroup === dictGradeFilter),
+    );
+    if (onlyReview) {
+      const revPool = pool.filter((w) => reviewSet.has(w.word));
+      if (revPool.length > 0) pool = revPool;
+    }
 
     const filterRow = el("div", { className: "playground-pill-bar" }, [
-      { key: "all", label: "📚 语文+英语混听" },
+      { key: "all", label: "📚 全部学科" },
       { key: "zh", label: "📖 语文生词" },
       { key: "en", label: "🔤 英语单词" },
     ].map((f) =>
@@ -177,12 +196,49 @@ export function mountHanziCardsView(container, { onBackHome } = {}) {
         },
       }),
     ));
-    stageCard.appendChild(filterRow);
+
+    const gradeRow = el("div", { className: "playground-pill-bar" }, [
+      ...[
+        { key: "all", label: "全年级" },
+        { key: "1-2", label: "1–2年级" },
+        { key: "3-4", label: "3–4年级" },
+        { key: "5-6", label: "5–6年级" },
+      ].map((g) =>
+        el("button", {
+          type: "button",
+          className: dictGradeFilter === g.key ? "select-chip is-selected" : "select-chip",
+          text: g.label,
+          onclick: () => {
+            dictGradeFilter = g.key;
+            dictIdx = 0;
+            dictRevealed = false;
+            renderStage();
+          },
+        }),
+      ),
+      el("button", {
+        type: "button",
+        className: onlyReview ? "select-chip is-selected" : "select-chip",
+        disabled: reviewSet.size === 0,
+        text: `🔖 只练易错本 (${reviewSet.size})`,
+        onclick: () => {
+          onlyReview = !onlyReview;
+          dictIdx = 0;
+          dictRevealed = false;
+          renderStage();
+        },
+      }),
+    ]);
+
+    stageCard.append(filterRow, gradeRow);
+
+    const current = pool[dictIdx % pool.length];
+    const inReview = reviewSet.has(current.word);
 
     const card = el("div", { className: "dictation-box" });
     card.appendChild(
       el("div", { className: "cr-clue-row" }, [
-        el("span", { className: "pill pill-star", text: `第 ${(dictIdx % pool.length) + 1} / ${pool.length} 词` }),
+        el("span", { className: "pill pill-star", text: `第 ${(dictIdx % pool.length) + 1} / ${pool.length} 词（${current.gradeGroup}年级）` }),
         el("span", { className: "pill pill-timer", text: `✅ 本次已听写 ${dictCountDone} 个` }),
       ]),
     );
@@ -230,6 +286,16 @@ export function mountHanziCardsView(container, { onBackHome } = {}) {
             showFloatingStar("✅ 记牢啦！", card);
             renderStage();
           }
+        },
+      }),
+      el("button", {
+        type: "button",
+        className: inReview ? "btn btn-secondary" : "btn btn-ghost",
+        text: inReview ? "🔖 已在易错词本（点击移出）" : "📌 记入易错词本",
+        onclick: () => {
+          toggleReviewWord(current.word);
+          playToggleSound(!inReview);
+          renderStage();
         },
       }),
       el("button", {

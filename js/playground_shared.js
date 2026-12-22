@@ -1,5 +1,6 @@
-import { annotatePinyinItems } from "./api.js?v=c2e31204e0";
-import { playToggleSound } from "./feedback.js?v=c2e31204e0";
+import { computeCheckinStreak } from "./pet_shop_engine.js?v=f875a54271";
+import { annotatePinyinItems } from "./api.js?v=f875a54271";
+import { playToggleSound } from "./feedback.js?v=f875a54271";
 import {
   clearChildren,
   el,
@@ -7,7 +8,7 @@ import {
   renderRubyContent,
   setPinyinEnabled,
   subscribePinyinChange,
-} from "./utils.js?v=c2e31204e0";
+} from "./utils.js?v=f875a54271";
 
 const PLAYGROUND_STORAGE_KEY = "primary_quiz_playground_stats_v1";
 
@@ -24,6 +25,7 @@ function safeStorage() {
 
 export function loadPlaygroundStats() {
   const defaults = {
+    bonusStars: 0,
     twentyFourWins: 0,
     twentyFourStreak: 0,
     chickenRabbitWins: 0,
@@ -40,6 +42,7 @@ export function loadPlaygroundStats() {
       affection: 0,
     },
     checkinDates: [],
+    reviewWords: [],
   };
   const storage = safeStorage();
   if (!storage) return defaults;
@@ -48,6 +51,7 @@ export function loadPlaygroundStats() {
     if (!raw) return defaults;
     const parsed = JSON.parse(raw);
     return {
+      bonusStars: Number(parsed?.bonusStars || 0),
       twentyFourWins: Number(parsed?.twentyFourWins || 0),
       twentyFourStreak: Number(parsed?.twentyFourStreak || 0),
       chickenRabbitWins: Number(parsed?.chickenRabbitWins || 0),
@@ -67,6 +71,7 @@ export function loadPlaygroundStats() {
         affection: Number(parsed?.petShop?.affection || 0),
       },
       checkinDates: Array.isArray(parsed?.checkinDates) ? parsed.checkinDates : [],
+      reviewWords: Array.isArray(parsed?.reviewWords) ? parsed.reviewWords : [],
     };
   } catch {
     return defaults;
@@ -119,8 +124,103 @@ export function updatePetShopState(nextShopState) {
   return savePlaygroundStats(stats);
 }
 
+export function exportPlaygroundBackupState() {
+  return loadPlaygroundStats();
+}
+
+export function restorePlaygroundBackupState(rawPg) {
+  if (!rawPg || typeof rawPg !== "object" || Array.isArray(rawPg)) return false;
+  const current = loadPlaygroundStats();
+  const merged = {
+    ...current,
+    bonusStars: Math.max(0, Number(rawPg.bonusStars ?? current.bonusStars ?? 0)),
+    twentyFourWins: Math.max(0, Number(rawPg.twentyFourWins ?? current.twentyFourWins ?? 0)),
+    twentyFourStreak: Math.max(0, Number(rawPg.twentyFourStreak ?? current.twentyFourStreak ?? 0)),
+    chickenRabbitWins: Math.max(0, Number(rawPg.chickenRabbitWins ?? current.chickenRabbitWins ?? 0)),
+    chickenRabbitStreak: Math.max(0, Number(rawPg.chickenRabbitStreak ?? current.chickenRabbitStreak ?? 0)),
+    clockWins: Math.max(0, Number(rawPg.clockWins ?? current.clockWins ?? 0)),
+    treeWins: Math.max(0, Number(rawPg.treeWins ?? current.treeWins ?? 0)),
+    geoWins: Math.max(0, Number(rawPg.geoWins ?? current.geoWins ?? 0)),
+    relayWins: Math.max(0, Number(rawPg.relayWins ?? current.relayWins ?? 0)),
+    pkMatches: Math.max(0, Number(rawPg.pkMatches ?? current.pkMatches ?? 0)),
+    petShop: {
+      spentStars: Math.max(0, Number(rawPg.petShop?.spentStars ?? current.petShop.spentStars ?? 0)),
+      unlockedItems: Array.isArray(rawPg.petShop?.unlockedItems)
+        ? rawPg.petShop.unlockedItems.slice()
+        : current.petShop.unlockedItems,
+      equipped: {
+        hat: rawPg.petShop?.equipped?.hat || null,
+        acc: rawPg.petShop?.equipped?.acc || null,
+      },
+      affection: Math.max(0, Number(rawPg.petShop?.affection ?? current.petShop.affection ?? 0)),
+    },
+    checkinDates: Array.isArray(rawPg.checkinDates)
+      ? Array.from(new Set(rawPg.checkinDates.map(String))).sort().slice(-90)
+      : current.checkinDates,
+    reviewWords: Array.isArray(rawPg.reviewWords)
+      ? Array.from(new Set(rawPg.reviewWords.map(String))).slice(0, 120)
+      : current.reviewWords,
+  };
+  savePlaygroundStats(merged);
+  return true;
+}
+
+export function toggleReviewWord(word) {
+  const clean = String(word || "").trim();
+  if (!clean) return loadPlaygroundStats();
+  const stats = loadPlaygroundStats();
+  const set = new Set(stats.reviewWords || []);
+  if (set.has(clean)) set.delete(clean);
+  else set.add(clean);
+  stats.reviewWords = Array.from(set).slice(0, 120);
+  return savePlaygroundStats(stats);
+}
+
+export function computePlaygroundMedals(pgStats = loadPlaygroundStats(), todayKey = getLocalDateKey()) {
+  const streak = computeCheckinStreak(pgStats.checkinDates || [], todayKey);
+  const totalWins =
+    Number(pgStats.twentyFourWins || 0) +
+    Number(pgStats.chickenRabbitWins || 0) +
+    Number(pgStats.clockWins || 0) +
+    Number(pgStats.treeWins || 0) +
+    Number(pgStats.geoWins || 0) +
+    Number(pgStats.relayWins || 0) +
+    Number(pgStats.pkMatches || 0);
+  return [
+    {
+      key: "pg_24_master",
+      icon: "🃏",
+      name: "24点小神算",
+      desc: "在「算24点」累计通关 3 局",
+      unlocked: Number(pgStats.twentyFourWins || 0) >= 3,
+    },
+    {
+      key: "pg_cr_detective",
+      icon: "🐔",
+      name: "鸡兔大侦探",
+      desc: "在「鸡兔同笼」累计破案 3 起",
+      unlocked: Number(pgStats.chickenRabbitWins || 0) >= 3,
+    },
+    {
+      key: "pg_checkin_3",
+      icon: "🔥",
+      name: "连签小达人",
+      desc: "连续完成 3 天每日 5 题打卡",
+      unlocked: streak >= 3,
+    },
+    {
+      key: "pg_all_star",
+      icon: "🌟",
+      name: "游乐全能星",
+      desc: "趣味游乐场累计完成 8 次挑战",
+      unlocked: totalWins >= 8,
+    },
+  ];
+}
+
 export function recordPlaygroundWin(gameKey) {
   const stats = loadPlaygroundStats();
+  stats.bonusStars = Number(stats.bonusStars || 0) + 1;
   if (gameKey === "24") {
     stats.twentyFourWins += 1;
     stats.twentyFourStreak += 1;

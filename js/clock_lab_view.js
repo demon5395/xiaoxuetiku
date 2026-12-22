@@ -5,7 +5,8 @@ import {
   formatClockDigital,
   generateClockChallenge,
   stepClockTime,
-} from "./clock_lab_engine.js?v=c2e31204e0";
+  updateClockFromPointer,
+} from "./clock_lab_engine.js?v=f875a54271";
 import {
   launchCelebration,
   playCorrectSound,
@@ -13,15 +14,15 @@ import {
   playToggleSound,
   playWrongSound,
   showFloatingStar,
-} from "./feedback.js?v=c2e31204e0";
+} from "./feedback.js?v=f875a54271";
 import {
   buildPlaygroundHeader,
   createRubyBinder,
   loadPlaygroundStats,
   recordPlaygroundWin,
-} from "./playground_shared.js?v=c2e31204e0";
-import { speakText } from "./tts_helper.js?v=c2e31204e0";
-import { clearChildren, createClockFigure, el } from "./utils.js?v=c2e31204e0";
+} from "./playground_shared.js?v=f875a54271";
+import { speakText } from "./tts_helper.js?v=f875a54271";
+import { clearChildren, el, loadClockDialImage, renderClockCanvas } from "./utils.js?v=f875a54271";
 
 const CLOCK_MODES = [
   { key: "explore", label: "✋ 自由拨表" },
@@ -41,6 +42,7 @@ export function mountClockLabView(container, { onBackHome } = {}) {
   let readAnswerHour = 3;
   let readAnswerMin = 0;
   let solved = false;
+  let dialImg = null;
 
   const root = el("div", { className: "playground-layout clock-layout" });
   const ruby = createRubyBinder(root);
@@ -58,6 +60,11 @@ export function mountClockLabView(container, { onBackHome } = {}) {
   const stageCard = el("section", { className: "card cr-stage-card" });
   root.append(headerCtrl.header, modeBar, stageCard);
   container.appendChild(root);
+
+  loadClockDialImage().then((img) => {
+    dialImg = img;
+    if (root.isConnected) renderStage();
+  });
 
   function switchMode(nextMode) {
     mode = nextMode;
@@ -119,43 +126,79 @@ export function mountClockLabView(container, { onBackHome } = {}) {
       const tipP = el("p", { className: "tf-guide-text" });
       ruby.bind(
         tipP,
-        "点点下面加减按钮转动时针和分针，听一听表盘现在报出的是几点几分！",
+        "用手指按住表盘直接拖动时针/分针，或点下方加减按钮，听一听现在是几点几分！",
       );
       stageCard.appendChild(tipP);
     }
 
-    const clockWrap = el("div", { className: "clock-lab-dial-wrap" });
-    const fig = createClockFigure({ type: "clock", hour, minute }, 220, {
-      caption: "橙色短针 = 时针 · 蓝色长针 = 分针",
+    const canDragDial = mode !== "read" && (!solved || mode === "explore");
+    const canvas = el("canvas", {
+      className: canDragDial ? "clock-canvas clock-interactive" : "clock-canvas",
+      width: 220,
+      height: 220,
+      "aria-label": "可拖动交互时钟表盘",
     });
-    if (fig) clockWrap.appendChild(fig);
+    renderClockCanvas(canvas, hour, minute, dialImg);
 
-    const readoutPill = el("div", { className: "clock-digital-readout" });
-    if (mode === "explore" || solved) {
-      readoutPill.append(
-        el("span", { className: "clock-digital-main", text: formatClockDigital(hour, minute) }),
-        el("span", {
-          className: "clock-digital-sub",
-          text: `${formatClockCn(hour, minute)}（${describeClockFriendly(hour, minute)}）`,
-        }),
-      );
-    } else if (mode === "set" || mode === "elapsed") {
-      readoutPill.append(
-        el("span", { className: "clock-digital-main", text: formatClockDigital(hour, minute) }),
-        el("span", { className: "clock-digital-sub", text: `当前表盘：${formatClockCn(hour, minute)}` }),
-      );
-    } else {
-      readoutPill.append(
-        el("span", {
-          className: "clock-digital-main",
-          text: formatClockDigital(readAnswerHour, readAnswerMin),
-        }),
-        el("span", {
-          className: "clock-digital-sub",
-          text: `你猜的时间：${formatClockCn(readAnswerHour, readAnswerMin)}`,
-        }),
-      );
+    const readoutMain = el("span", { className: "clock-digital-main" });
+    const readoutSub = el("span", { className: "clock-digital-sub" });
+
+    function updateReadoutText() {
+      if (mode === "explore" || solved) {
+        readoutMain.textContent = formatClockDigital(hour, minute);
+        readoutSub.textContent = `${formatClockCn(hour, minute)}（${describeClockFriendly(hour, minute)}）`;
+      } else if (mode === "set" || mode === "elapsed") {
+        readoutMain.textContent = formatClockDigital(hour, minute);
+        readoutSub.textContent = `当前表盘：${formatClockCn(hour, minute)}`;
+      } else {
+        readoutMain.textContent = formatClockDigital(readAnswerHour, readAnswerMin);
+        readoutSub.textContent = `你猜的时间：${formatClockCn(readAnswerHour, readAnswerMin)}`;
+      }
     }
+    updateReadoutText();
+
+    if (canDragDial) {
+      let dragging = false;
+      const applyPointer = (ev) => {
+        const rect = canvas.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const dx = ev.clientX - (rect.left + rect.width / 2);
+        const dy = ev.clientY - (rect.top + rect.height / 2);
+        const next = updateClockFromPointer(hour, minute, dx, dy, rect.width / 2);
+        if (next.hour !== hour || next.minute !== minute) {
+          hour = next.hour;
+          minute = next.minute;
+          renderClockCanvas(canvas, hour, minute, dialImg);
+          updateReadoutText();
+        }
+      };
+      canvas.addEventListener("pointerdown", (ev) => {
+        dragging = true;
+        canvas.setPointerCapture?.(ev.pointerId);
+        applyPointer(ev);
+        playToggleSound(true);
+      });
+      canvas.addEventListener("pointermove", (ev) => {
+        if (dragging) applyPointer(ev);
+      });
+      const stopDrag = () => {
+        dragging = false;
+      };
+      canvas.addEventListener("pointerup", stopDrag);
+      canvas.addEventListener("pointercancel", stopDrag);
+    }
+
+    const clockWrap = el("div", { className: "clock-lab-dial-wrap" }, [
+      el("div", { className: "clock-visual-wrap" }, [
+        canvas,
+        el("p", {
+          className: "clock-caption",
+          text: canDragDial
+            ? "👆 按住表盘外圈拨分针、内圈拨时针（橙色短针=时针 · 蓝色长针=分针）"
+            : "橙色短针 = 时针 · 蓝色长针 = 分针",
+        }),
+      ]),
+    ]);
 
     const speakBtn = el("button", {
       type: "button",
@@ -167,7 +210,11 @@ export function mountClockLabView(container, { onBackHome } = {}) {
         speakText(`现在是${formatClockCn(h, m)}`, { lang: "zh-CN" });
       },
     });
-    readoutPill.appendChild(speakBtn);
+    const readoutPill = el("div", { className: "clock-digital-readout" }, [
+      readoutMain,
+      readoutSub,
+      speakBtn,
+    ]);
     clockWrap.appendChild(readoutPill);
     stageCard.appendChild(clockWrap);
 

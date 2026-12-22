@@ -1,5 +1,11 @@
-import { fetchStats } from "./api.js?v=c2e31204e0";
-import { mountBackupCard } from "./pages_ui.js?v=c2e31204e0";
+import { fetchStats } from "./api.js?v=f875a54271";
+import { mountBackupCard } from "./pages_ui.js?v=f875a54271";
+import { computeCheckinStreak } from "./pet_shop_engine.js?v=f875a54271";
+import {
+  computePlaygroundMedals,
+  getLocalDateKey,
+  loadPlaygroundStats,
+} from "./playground_shared.js?v=f875a54271";
 import {
   clearChildren,
   el,
@@ -9,7 +15,7 @@ import {
   getDifficultyLabel,
   getSubjectIcon,
   getSubjectLabel,
-} from "./utils.js?v=c2e31204e0";
+} from "./utils.js?v=f875a54271";
 
 const ORDERED_SUBJECTS = ["chinese", "math", "english", "science", "morality"];
 
@@ -162,10 +168,50 @@ function renderStats(container, stats) {
     historyBody,
   ]);
 
+  const pgStats = loadPlaygroundStats();
+  const pgStreak = computeCheckinStreak(pgStats.checkinDates || [], getLocalDateKey());
+  const pgMedals = computePlaygroundMedals(pgStats);
+  const pgUnlocked = pgMedals.filter((m) => m.unlocked).length;
+  const playgroundCard = el("div", { className: "card stats-section-card" }, [
+    el("div", { className: "section-head-row" }, [
+      el("h2", { text: "🎮 游乐场与每日打卡成就" }),
+      el("span", {
+        className: "pill pill-star",
+        text: `游乐场已赚 +${pgStats.bonusStars || 0} ⭐ · 勋章 ${pgUnlocked}/${pgMedals.length}`,
+      }),
+    ]),
+    el("div", { className: "cr-clue-row" }, [
+      el("span", { className: "pill pill-timer", text: `🔥 连续打卡 ${pgStreak} 天` }),
+      el("span", { className: "pill", text: `🃏 算24：${pgStats.twentyFourWins} 局` }),
+      el("span", { className: "pill", text: `🐔 鸡兔同笼：${pgStats.chickenRabbitWins} 起` }),
+      el("span", { className: "pill", text: `🕒 认钟表：${pgStats.clockWins} 关` }),
+      el("span", { className: "pill", text: `🌳 植树：${pgStats.treeWins} 题` }),
+      el("span", { className: "pill", text: `🧩 周长：${pgStats.geoWins} 道` }),
+      el("span", { className: "pill", text: `🏮 飞花接龙：${pgStats.relayWins} 轮` }),
+      el("span", { className: "pill", text: `⚔️ 双人PK：${pgStats.pkMatches} 场` }),
+    ]),
+    el(
+      "div",
+      { className: "badges-wall-grid" },
+      pgMedals.map((m) =>
+        el("div", { className: m.unlocked ? "badge-card is-unlocked" : "badge-card is-locked" }, [
+          el("div", { className: "badge-icon", text: m.icon }),
+          el("h3", { className: "badge-name", text: m.name }),
+          el("p", { className: "badge-desc", text: m.desc }),
+          el("span", {
+            className: "badge-status",
+            text: m.unlocked ? "✓ 已解锁" : "🔒 继续闯关解锁",
+          }),
+        ]),
+      ),
+    ),
+  ]);
+
   const wrap = el("div", { className: "stats-view-wrap" }, [
     kpiGrid,
     subjectCard,
     badgeCard,
+    playgroundCard,
     historyCard,
   ]);
   mountBackupCard(wrap, { onImported: () => mountStatsView(container) });

@@ -1,22 +1,22 @@
-import { fetchMeta, generateQuiz } from "./api.js?v=c2e31204e0";
-import { mountStaticEngineStatusBanner, scheduleStaticPrefetch } from "./pages_ui.js?v=c2e31204e0";
-import { isMuted, playToggleSound, toggleMute } from "./feedback.js?v=c2e31204e0";
-import { createMascotWidget } from "./mascot.js?v=c2e31204e0";
-import { mountPaperView } from "./paper_view.js?v=c2e31204e0";
-import { openDailyCheckinModal } from "./daily_checkin.js?v=c2e31204e0";
-import { computeAvailableStars, computeCheckinStreak } from "./pet_shop_engine.js?v=c2e31204e0";
-import { getLocalDateKey, loadPlaygroundStats } from "./playground_shared.js?v=c2e31204e0";
-import { mountQuizView } from "./quiz_view.js?v=c2e31204e0";
-import { mountStatsView } from "./stats_view.js?v=c2e31204e0";
-import { mountChickenRabbitView } from "./chicken_rabbit_view.js?v=c2e31204e0";
-import { mountClockLabView } from "./clock_lab_view.js?v=c2e31204e0";
-import { mountGeometryPuzzleView } from "./geometry_puzzle_view.js?v=c2e31204e0";
-import { mountHanziCardsView } from "./hanzi_cards_view.js?v=c2e31204e0";
-import { mountPetShopView } from "./pet_shop_view.js?v=c2e31204e0";
-import { mountPkBattleView } from "./pk_battle_view.js?v=c2e31204e0";
-import { mountTreeLineView } from "./tree_line_view.js?v=c2e31204e0";
-import { mountTwentyFourView } from "./twenty_four_view.js?v=c2e31204e0";
-import { mountWordRelayView } from "./word_relay_view.js?v=c2e31204e0";
+import { fetchMeta, generateQuiz } from "./api.js?v=f875a54271";
+import { mountStaticEngineStatusBanner, scheduleStaticPrefetch } from "./pages_ui.js?v=f875a54271";
+import { isMuted, playToggleSound, toggleMute } from "./feedback.js?v=f875a54271";
+import { createMascotWidget } from "./mascot.js?v=f875a54271";
+import { mountPaperView } from "./paper_view.js?v=f875a54271";
+import { openDailyCheckinModal } from "./daily_checkin.js?v=f875a54271";
+import { computeAvailableStars, computeCheckinStreak } from "./pet_shop_engine.js?v=f875a54271";
+import { getLocalDateKey, loadPlaygroundStats } from "./playground_shared.js?v=f875a54271";
+import { mountQuizView } from "./quiz_view.js?v=f875a54271";
+import { mountStatsView } from "./stats_view.js?v=f875a54271";
+import { mountChickenRabbitView } from "./chicken_rabbit_view.js?v=f875a54271";
+import { mountClockLabView } from "./clock_lab_view.js?v=f875a54271";
+import { mountGeometryPuzzleView } from "./geometry_puzzle_view.js?v=f875a54271";
+import { mountHanziCardsView } from "./hanzi_cards_view.js?v=f875a54271";
+import { mountPetShopView } from "./pet_shop_view.js?v=f875a54271";
+import { mountPkBattleView } from "./pk_battle_view.js?v=f875a54271";
+import { mountTreeLineView } from "./tree_line_view.js?v=f875a54271";
+import { mountTwentyFourView } from "./twenty_four_view.js?v=f875a54271";
+import { mountWordRelayView } from "./word_relay_view.js?v=f875a54271";
 import {
   clearChildren,
   el,
@@ -27,8 +27,8 @@ import {
   setPinyinEnabled,
   subscribePinyinChange,
   triggerPopAnimation,
-} from "./utils.js?v=c2e31204e0";
-import { mountWrongBookView } from "./wrong_book_view.js?v=c2e31204e0";
+} from "./utils.js?v=f875a54271";
+import { mountWrongBookView } from "./wrong_book_view.js?v=f875a54271";
 
 const DIFFICULTY_OPTIONS = [
   { value: "basic", label: "基础巩固", desc: "紧扣课本基础" },
@@ -199,8 +199,9 @@ function navigateTo(view, options = {}) {
       onBackHome: () => navigateTo("home"),
     });
   } else if (view === "pet-shop") {
+    const pgStats = loadPlaygroundStats();
     appState.activeQuizCleanup = mountPetShopView(mainContainer, {
-      totalStars: Number(appState.meta.total_stars || 0),
+      totalStars: Number(appState.meta.total_stars || 0) + Number(pgStats.bonusStars || 0),
       onBackHome: () => navigateTo("home"),
     });
   } else if (view === "paper") {
@@ -283,7 +284,7 @@ function renderHomeView() {
   const shopBtn = el("button", {
     type: "button",
     className: "btn btn-secondary btn-sm",
-    text: `🐾 小柴犬小屋 (${computeAvailableStars(appState.meta.total_stars, pgStats.petShop)}⭐)`,
+    text: `🐾 小柴犬小屋 (${computeAvailableStars(Number(appState.meta.total_stars || 0) + Number(pgStats.bonusStars || 0), pgStats.petShop)}⭐)`,
     onclick: () => {
       playToggleSound(true);
       navigateTo("pet-shop");
@@ -316,7 +317,10 @@ function renderHomeView() {
     const latestStats = loadPlaygroundStats();
     const streak = computeCheckinStreak(latestStats.checkinDates, getLocalDateKey());
     const doneToday = (latestStats.checkinDates || []).includes(getLocalDateKey());
-    const avail = computeAvailableStars(appState.meta.total_stars, latestStats.petShop);
+    const avail = computeAvailableStars(
+      Number(appState.meta.total_stars || 0) + Number(latestStats.bonusStars || 0),
+      latestStats.petShop,
+    );
     shopBtn.textContent = `🐾 小柴犬小屋 (${avail}⭐)`;
     checkinBtn.textContent = doneToday ? `🔥 今日已打卡 (${streak}天)` : `📅 打卡日历 (${streak}天)`;
   }

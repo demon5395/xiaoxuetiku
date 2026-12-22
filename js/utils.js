@@ -622,6 +622,15 @@ export function clearChildren(node) {
 }
 
 /**
+ * Detect WeChat (MicroMessenger) in-app WebView where window.print() is typically blocked.
+ * @param {string} [ua]
+ * @returns {boolean}
+ */
+export function isWeChatBrowser(ua = typeof navigator !== "undefined" ? navigator.userAgent : "") {
+  return /MicroMessenger/i.test(String(ua || ""));
+}
+
+/**
  * Show or hide an inline feedback banner using safe textContent rendering.
  * @param {HTMLElement | null | undefined} banner
  * @param {string | null | undefined} message

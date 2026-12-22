@@ -5,18 +5,18 @@ import {
   playToggleSound,
   playWrongSound,
   showFloatingStar,
-} from "./feedback.js?v=c2e31204e0";
+} from "./feedback.js?v=f875a54271";
 import {
   checkGeometryAnswer,
   generateGeometryCase,
-} from "./geometry_puzzle_engine.js?v=c2e31204e0";
+} from "./geometry_puzzle_engine.js?v=f875a54271";
 import {
   buildPlaygroundHeader,
   createRubyBinder,
   loadPlaygroundStats,
   recordPlaygroundWin,
-} from "./playground_shared.js?v=c2e31204e0";
-import { clearChildren, el } from "./utils.js?v=c2e31204e0";
+} from "./playground_shared.js?v=f875a54271";
+import { clearChildren, el } from "./utils.js?v=f875a54271";
 
 const GEO_KINDS = [
   { key: "staircase", label: "🪜 楼梯巧算周长" },
@@ -66,6 +66,16 @@ function buildGeometrySvg(puzzle, translated) {
 
     svg.appendChild(svgEl("polygon", { points: pts, fill: "#dff4ff", stroke: "#2b7de9", "stroke-width": 2.6 }));
 
+    // Highlighted top step edges + right step edges that slide smoothly outward onto the outer box
+    const hSteps = [
+      { x1: x0 + s1w, y1: y0 + s1h, x2: x0 + s1w + s2w, y2: y0 + s1h, dy: -s1h },
+      { x1: x0 + s1w + s2w, y1: y0 + s1h + s2h, x2: x0 + W, y2: y0 + s1h + s2h, dy: -(s1h + s2h) },
+    ];
+    const vSteps = [
+      { x1: x0 + s1w, y1: y0, x2: x0 + s1w, y2: y0 + s1h, dx: W - s1w },
+      { x1: x0 + s1w + s2w, y1: y0 + s1h, x2: x0 + s1w + s2w, y2: y0 + s1h + s2h, dx: W - (s1w + s2w) },
+    ];
+
     if (translated) {
       svg.appendChild(
         svgEl("rect", {
@@ -74,12 +84,42 @@ function buildGeometrySvg(puzzle, translated) {
           width: W,
           height: H,
           fill: "none",
-          stroke: "#ff6b57",
-          "stroke-width": 2.4,
+          stroke: "#cbd5e1",
+          "stroke-width": 2,
           "stroke-dasharray": "6 4",
         }),
       );
     }
+
+    hSteps.forEach((seg) => {
+      const line = svgEl("line", {
+        x1: seg.x1,
+        y1: seg.y1,
+        x2: seg.x2,
+        y2: seg.y2,
+        class: translated ? "geo-slide-edge is-translated" : "geo-slide-edge",
+        stroke: "#ff6b57",
+        "stroke-width": 4,
+        "stroke-linecap": "round",
+      });
+      line.style.transform = translated ? `translateY(${seg.dy}px)` : "translateY(0px)";
+      svg.appendChild(line);
+    });
+
+    vSteps.forEach((seg) => {
+      const line = svgEl("line", {
+        x1: seg.x1,
+        y1: seg.y1,
+        x2: seg.x2,
+        y2: seg.y2,
+        class: translated ? "geo-slide-edge is-translated" : "geo-slide-edge",
+        stroke: "#10b981",
+        "stroke-width": 4,
+        "stroke-linecap": "round",
+      });
+      line.style.transform = translated ? `translateX(${seg.dx}px)` : "translateX(0px)";
+      svg.appendChild(line);
+    });
 
     const bottomLbl = svgEl("text", { x: x0 + W / 2, y: y0 + H + 18, "text-anchor": "middle", "font-size": 12, "font-weight": 700, fill: "#1e293b" });
     bottomLbl.textContent = `底边 ${puzzle.cols} cm`;
@@ -112,13 +152,38 @@ function buildGeometrySvg(puzzle, translated) {
           y: y0,
           width: cw,
           height: ch,
-          fill: "rgba(255, 107, 87, 0.14)",
-          stroke: "#ff6b57",
-          "stroke-width": 2.2,
+          fill: "rgba(255, 107, 87, 0.12)",
+          stroke: "#cbd5e1",
+          "stroke-width": 2,
           "stroke-dasharray": "5 4",
         }),
       );
     }
+
+    const hCut = svgEl("line", {
+      x1: x0 + W - cw,
+      y1: y0 + ch,
+      x2: x0 + W,
+      y2: y0 + ch,
+      class: "geo-slide-edge",
+      stroke: "#ff6b57",
+      "stroke-width": 4,
+      "stroke-linecap": "round",
+    });
+    hCut.style.transform = translated ? `translateY(${-ch}px)` : "translateY(0px)";
+
+    const vCut = svgEl("line", {
+      x1: x0 + W - cw,
+      y1: y0,
+      x2: x0 + W - cw,
+      y2: y0 + ch,
+      class: "geo-slide-edge",
+      stroke: "#2563eb",
+      "stroke-width": 4,
+      "stroke-linecap": "round",
+    });
+    vCut.style.transform = translated ? `translateX(${cw}px)` : "translateX(0px)";
+    svg.append(hCut, vCut);
 
     const bottomLbl = svgEl("text", { x: x0 + W / 2, y: y0 + H + 18, "text-anchor": "middle", "font-size": 12, "font-weight": 700, fill: "#1e293b" });
     bottomLbl.textContent = `长 ${puzzle.cols} cm`;

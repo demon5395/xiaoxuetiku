@@ -3469,6 +3469,65 @@ body.is-quiz-mode .top-navbar {
   }
 }
 
+.clock-interactive {
+  cursor: grab;
+  touch-action: none;
+}
+
+.clock-interactive:active {
+  cursor: grabbing;
+}
+
+.geo-slide-edge {
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mascot-gear-svg {
+  width: 44px;
+  height: 28px;
+  display: block;
+}
+
+.mascot-gear-hat {
+  top: -12px;
+}
+
+.mascot-gear-acc {
+  bottom: -2px;
+  left: -8px;
+}
+
+.tf-custom-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: #f5f9ff;
+  border: 1.5px dashed #a7ccf8;
+}
+
+.tf-custom-label {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.tf-custom-inputs {
+  display: flex;
+  gap: 6px;
+}
+
+.tf-custom-num-input {
+  width: 48px;
+  height: 36px;
+  border-radius: 10px;
+  border: 2px solid #cbd5e1;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 800;
+}
+
 /* GitHub Pages static notice & JSON backup card */
 .engine-status-bar {
   max-width: 1120px;
