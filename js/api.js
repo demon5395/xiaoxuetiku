@@ -12,7 +12,7 @@ import {
   validatePaperDocument,
 } from "./paper_js.js?v=cf07de11a5";
 
-const BUILD_DATA_VERSION = "f28c0ad30177";
+const BUILD_DATA_VERSION = "1367b4f09942";
 const MAX_PINYIN_ITEMS = 100;
 
 function resolveVersionQuery(explicitVersion) {

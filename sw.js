@@ -1,7 +1,7 @@
 /* Service Worker pre-caching core app shell & caching versioned static assets + JSON banks. */
 "use strict";
 
-const APP_CACHE = "primary-quiz-app-cf07de11a5-f28c0ad30177";
+const APP_CACHE = "primary-quiz-app-cf07de11a5-1367b4f09942";
 const PRECACHE_SHELL = ["./", "./index.html", "./manifest.webmanifest", "./assets/mascot-idle.webp", "./assets/hero-banner.webp", "./styles/main.css?v=cf07de11a5", "./js/api.js?v=cf07de11a5", "./js/app.js?v=cf07de11a5", "./js/arithmetic_drill_js.js?v=cf07de11a5", "./js/daily_checkin.js?v=cf07de11a5", "./js/feedback.js?v=cf07de11a5", "./js/grader_js.js?v=cf07de11a5", "./js/mascot.js?v=cf07de11a5", "./js/pages_ui.js?v=cf07de11a5", "./js/paper_js.js?v=cf07de11a5", "./js/paper_view.js?v=cf07de11a5", "./js/pet_shop_engine.js?v=cf07de11a5", "./js/pinyin_js.js?v=cf07de11a5", "./js/playground_shared.js?v=cf07de11a5", "./js/quiz_engine_js.js?v=cf07de11a5", "./js/quiz_view.js?v=cf07de11a5", "./js/repo_js.js?v=cf07de11a5", "./js/stats_view.js?v=cf07de11a5", "./js/tts_helper.js?v=cf07de11a5", "./js/utils.js?v=cf07de11a5", "./js/wrong_book_view.js?v=cf07de11a5"];
 
 self.addEventListener("install", (event) => {

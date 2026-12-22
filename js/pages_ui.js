@@ -10,7 +10,7 @@ import {
 } from "./playground_shared.js?v=cf07de11a5";
 import { clearChildren, el, triggerBrowserDownload } from "./utils.js?v=cf07de11a5";
 
-const SW_VERSION = "cf07de11a5-f28c0ad30177";
+const SW_VERSION = "cf07de11a5-1367b4f09942";
 let prefetchTimer = null;
 
 export function scheduleStaticPrefetch(getConfig, isPinyinEnabledFn, { delayMs = 200 } = {}) {
