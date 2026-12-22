@@ -5,21 +5,21 @@ import {
   playToggleSound,
   playWrongSound,
   showFloatingStar,
-} from "./feedback.js?v=0ac6bb7da5";
+} from "./feedback.js?v=401a631dec";
 import {
   buildPlaygroundHeader,
   createRubyBinder,
   loadPlaygroundStats,
   recordPlaygroundWin,
-} from "./playground_shared.js?v=0ac6bb7da5";
+} from "./playground_shared.js?v=401a631dec";
 import {
   OP_SYMBOLS,
   applyOperationStep,
   dealTwentyFourPuzzle,
   isTwentyFour,
   solveTwentyFour,
-} from "./twenty_four_engine.js?v=0ac6bb7da5";
-import { clearChildren, el, triggerPopAnimation } from "./utils.js?v=0ac6bb7da5";
+} from "./twenty_four_engine.js?v=401a631dec";
+import { clearChildren, el, triggerPopAnimation } from "./utils.js?v=401a631dec";
 
 const SUITS = ["♠️", "♥️", "♣️", "♦️"];
 const CARD_TONES = ["is-rose", "is-sky", "is-sun", "is-mint"];

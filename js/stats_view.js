@@ -1,12 +1,12 @@
-import { createRetrySession, fetchStats, fetchWrongBook } from "./api.js?v=0ac6bb7da5";
-import { mountBackupCard } from "./pages_ui.js?v=0ac6bb7da5";
-import { computeCheckinStreak } from "./pet_shop_engine.js?v=0ac6bb7da5";
+import { createRetrySession, fetchStats, fetchWrongBook } from "./api.js?v=401a631dec";
+import { mountBackupCard } from "./pages_ui.js?v=401a631dec";
+import { computeCheckinStreak } from "./pet_shop_engine.js?v=401a631dec";
 import {
   computePlaygroundMedals,
   computeWeaknessHotspots,
   getLocalDateKey,
   loadPlaygroundStats,
-} from "./playground_shared.js?v=0ac6bb7da5";
+} from "./playground_shared.js?v=401a631dec";
 import {
   clearChildren,
   el,
@@ -17,7 +17,7 @@ import {
   getSubjectIcon,
   getSubjectLabel,
   setBannerMessage,
-} from "./utils.js?v=0ac6bb7da5";
+} from "./utils.js?v=401a631dec";
 
 const ORDERED_SUBJECTS = ["chinese", "math", "english", "science", "morality"];
 
@@ -195,6 +195,7 @@ function renderStats(container, stats, hotspots = [], options = {}) {
       el("span", { className: "pill", text: `🧩 周长：${pgStats.geoWins} 道` }),
       el("span", { className: "pill", text: `🏮 飞花接龙：${pgStats.relayWins} 轮` }),
       el("span", { className: "pill", text: `⚔️ 双人PK：${pgStats.pkMatches} 场` }),
+      el("span", { className: "pill", text: `✖️ 乘除法：${pgStats.mulDivWins} 题` }),
     ]),
     el(
       "div",

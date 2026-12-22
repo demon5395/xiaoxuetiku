@@ -3,14 +3,14 @@ import {
   importBackupData,
   prefetchQuizResources,
   subscribeEngineStatus,
-} from "./api.js?v=0ac6bb7da5";
+} from "./api.js?v=401a631dec";
 import {
   exportPlaygroundBackupState,
   restorePlaygroundBackupState,
-} from "./playground_shared.js?v=0ac6bb7da5";
-import { clearChildren, el, triggerBrowserDownload } from "./utils.js?v=0ac6bb7da5";
+} from "./playground_shared.js?v=401a631dec";
+import { clearChildren, el, triggerBrowserDownload } from "./utils.js?v=401a631dec";
 
-const SW_VERSION = "0ac6bb7da5-f28c0ad30177";
+const SW_VERSION = "401a631dec-f28c0ad30177";
 let prefetchTimer = null;
 
 export function scheduleStaticPrefetch(getConfig, isPinyinEnabledFn, { delayMs = 200 } = {}) {
