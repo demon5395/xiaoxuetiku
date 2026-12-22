@@ -3,7 +3,7 @@ import {
   finishQuizSession,
   submitQuizAnswer,
   submitRetryAnswer,
-} from "./api.js?v=bfb24cff46";
+} from "./api.js?v=0ac6bb7da5";
 import {
   launchCelebration,
   playBadgeSound,
@@ -12,10 +12,10 @@ import {
   playToggleSound,
   playWrongSound,
   showFloatingStar,
-} from "./feedback.js?v=bfb24cff46";
-import { createMascotWidget } from "./mascot.js?v=bfb24cff46";
-import { recordDailyCheckin } from "./playground_shared.js?v=bfb24cff46";
-import { isSpeechSupported, speakText, stopSpeaking } from "./tts_helper.js?v=bfb24cff46";
+} from "./feedback.js?v=0ac6bb7da5";
+import { createMascotWidget } from "./mascot.js?v=0ac6bb7da5";
+import { recordDailyCheckin } from "./playground_shared.js?v=0ac6bb7da5";
+import { isSpeechSupported, speakText, stopSpeaking } from "./tts_helper.js?v=0ac6bb7da5";
 import {
   clearChildren,
   createClockFigure,
@@ -23,6 +23,7 @@ import {
   formatAccuracy,
   formatClockTimer,
   formatDuration,
+  formatGradeLabel,
   getAutoAdvanceDelayMs,
   getDifficultyLabel,
   getQuestionTypeLabel,
@@ -34,7 +35,7 @@ import {
   setPinyinEnabled,
   subscribePinyinChange,
   triggerPopAnimation,
-} from "./utils.js?v=bfb24cff46";
+} from "./utils.js?v=0ac6bb7da5";
 
 const OPTION_LETTERS = ["A", "B", "C", "D"];
 
@@ -129,7 +130,7 @@ function openBadgeUnlockModal(badges, onModalCleared) {
 function buildQuestionMetaRow(q) {
   const isOlympiad = q.difficulty === "olympiad";
   return el("div", { className: "question-meta-row" }, [
-    el("span", { className: "tag tag-grade", text: `${q.grade}年级` }),
+    el("span", { className: "tag tag-grade", text: formatGradeLabel(q.grade, q.term || 0) }),
     el("span", {
       className: "tag tag-subject",
       text: `${getSubjectIcon(q.subject)} ${getSubjectLabel(q.subject)}`,

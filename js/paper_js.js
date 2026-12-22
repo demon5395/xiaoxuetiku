@@ -3,17 +3,17 @@
  * Direct parity port of backend/paper.py.
  */
 
-import { isPinyinExemptQuestion } from "./pinyin_js.js?v=bfb24cff46";
+import { isPinyinExemptQuestion } from "./pinyin_js.js?v=0ac6bb7da5";
 import {
   SUBJECTS,
   copyQuestion,
   validateQuestion,
-} from "./quiz_engine_js.js?v=bfb24cff46";
+} from "./quiz_engine_js.js?v=0ac6bb7da5";
 import {
   VALID_PRESENTATIONS,
   generateArithmeticDrills,
   getGradeArithmeticPreset,
-} from "./arithmetic_drill_js.js?v=bfb24cff46";
+} from "./arithmetic_drill_js.js?v=0ac6bb7da5";
 
 export const VALID_PAPER_MODES = ["subject", "textbook", "arithmetic", "wrong_book"];
 export const VALID_SECTION_LAYOUTS = ["standard", "arithmetic_grid"];
@@ -50,6 +50,26 @@ export const GRADE_LABELS = {
   5: "五年级",
   6: "六年级",
 };
+
+export const TERM_LABELS = {
+  0: "",
+  1: "上",
+  2: "下",
+};
+
+export function formatGradeLabel(grade, term = 0) {
+  const base = GRADE_LABELS[grade] || `${grade}年级`;
+  const suffix = TERM_LABELS[term] || "";
+  return `${base}${suffix}`;
+}
+
+function resolveTerm(rawVal) {
+  if (rawVal === undefined || rawVal === null) return 0;
+  if (!isStrictInt(rawVal) || (rawVal !== 0 && rawVal !== 1 && rawVal !== 2)) {
+    throw new Error(`学期 term 必须是 0、1 或 2，收到：${rawVal}`);
+  }
+  return rawVal;
+}
 
 const CN_SECTION_NUMS = ["一", "二", "三", "四", "五", "六", "七", "八", "九", "十"];
 const BLANK_PLACEHOLDER_RE = /(?:（\s*）|\(\s*\)|_{3,})/;
@@ -230,6 +250,7 @@ export function validatePaperDocument(paper) {
     }
     grade = paper.grade;
   }
+  const term = resolveTerm(paper.term);
   const rawSubject = paper.subject ?? "all";
   if (typeof rawSubject !== "string" || (rawSubject !== "all" && !SUBJECTS.includes(rawSubject))) {
     throw new Error(`学科 subject 无效：${rawSubject}`);
@@ -279,6 +300,7 @@ export function validatePaperDocument(paper) {
     subtitle,
     mode: rawMode,
     grade,
+    term,
     subject: rawSubject,
     columns: docColumns,
     presentation: docPresentation,
@@ -308,6 +330,7 @@ export async function buildPaperDocument(config, { engine = null, repo = null, r
   if (mode === "subject" || mode === "textbook") {
     if (!engine) throw new Error("组卷需要提供题库引擎");
     const grade = config.grade ?? 3;
+    const term = resolveTerm(config.term);
     const subject = config.subject ?? "all";
     const defaultDiff = mode === "textbook" ? "basic" : "mixed";
     const difficulty = config.difficulty ?? defaultDiff;
@@ -316,6 +339,7 @@ export async function buildPaperDocument(config, { engine = null, repo = null, r
 
     const questions = await engine.generatePaperQuestions({
       grade,
+      term,
       subject,
       difficulty,
       count,
@@ -325,7 +349,7 @@ export async function buildPaperDocument(config, { engine = null, repo = null, r
     const presentation = resolvePresentation(config.presentation, "horizontal");
     const sections = groupStandardSections(questions, { columns, presentation });
 
-    const gradeLabel = GRADE_LABELS[grade];
+    const gradeLabel = formatGradeLabel(grade, term);
     const subjLabel = SUBJECT_LABELS[subject] || subject;
     const diffLabel = DIFFICULTY_LABELS[difficulty] || difficulty;
     let defaultTitle;
@@ -344,6 +368,7 @@ export async function buildPaperDocument(config, { engine = null, repo = null, r
       subtitle: resolveOptionalText(config, "subtitle", defaultSubtitle),
       mode,
       grade,
+      term,
       subject,
       columns,
       presentation,
@@ -361,7 +386,8 @@ export async function buildPaperDocument(config, { engine = null, repo = null, r
     if (!isStrictInt(grade) || grade < 1 || grade > 6) {
       throw new Error(`年级 grade 必须是 1 到 6 的整数，收到：${grade}`);
     }
-    const preset = getGradeArithmeticPreset(grade);
+    const term = resolveTerm(config.term);
+    const preset = getGradeArithmeticPreset(grade, term);
     const count = config.count ?? 30;
     const operations = config.operations ?? preset.operations;
     const numberRange = config.number_range ?? preset.number_range;
@@ -371,6 +397,7 @@ export async function buildPaperDocument(config, { engine = null, repo = null, r
 
     const drillRes = generateArithmeticDrills({
       grade,
+      term,
       count,
       operations,
       number_range: numberRange,
@@ -393,7 +420,7 @@ export async function buildPaperDocument(config, { engine = null, repo = null, r
       vertical: "竖式计算",
       step_by_step: "脱式分步",
     };
-    const gradeLabel = GRADE_LABELS[grade];
+    const gradeLabel = formatGradeLabel(grade, term);
     const defaultTitle = `${gradeLabel}数学口算与计算专练卷`;
     const defaultSubtitle = `${numberRange} 以内 · ${presLabelMap[presentation]} · 共 ${questions.length} 题`;
 
@@ -402,6 +429,7 @@ export async function buildPaperDocument(config, { engine = null, repo = null, r
       subtitle: resolveOptionalText(config, "subtitle", defaultSubtitle),
       mode: "arithmetic",
       grade,
+      term,
       subject: "math",
       columns,
       presentation,

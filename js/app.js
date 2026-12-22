@@ -1,23 +1,24 @@
-import { fetchMeta, generateQuiz } from "./api.js?v=bfb24cff46";
-import { mountStaticEngineStatusBanner, scheduleStaticPrefetch } from "./pages_ui.js?v=bfb24cff46";
-import { isMuted, playToggleSound, toggleMute } from "./feedback.js?v=bfb24cff46";
-import { createMascotWidget } from "./mascot.js?v=bfb24cff46";
-import { mountPaperView } from "./paper_view.js?v=bfb24cff46";
-import { openDailyCheckinModal } from "./daily_checkin.js?v=bfb24cff46";
-import { computeAvailableStars, computeCheckinStreak } from "./pet_shop_engine.js?v=bfb24cff46";
-import { getLocalDateKey, loadPlaygroundStats, loadSavedQuizConfig, saveQuizConfig } from "./playground_shared.js?v=bfb24cff46";
-import { mountQuizView } from "./quiz_view.js?v=bfb24cff46";
-import { mountStatsView } from "./stats_view.js?v=bfb24cff46";
-import { mountChickenRabbitView } from "./chicken_rabbit_view.js?v=bfb24cff46";
-import { mountClockLabView } from "./clock_lab_view.js?v=bfb24cff46";
-import { mountGeometryPuzzleView } from "./geometry_puzzle_view.js?v=bfb24cff46";
-import { mountHanziCardsView } from "./hanzi_cards_view.js?v=bfb24cff46";
-import { mountPetShopView } from "./pet_shop_view.js?v=bfb24cff46";
-import { mountPkBattleView } from "./pk_battle_view.js?v=bfb24cff46";
-import { mountTreeLineView } from "./tree_line_view.js?v=bfb24cff46";
-import { mountTwentyFourView } from "./twenty_four_view.js?v=bfb24cff46";
-import { mountWordRelayView } from "./word_relay_view.js?v=bfb24cff46";
+import { fetchMeta, generateQuiz } from "./api.js?v=0ac6bb7da5";
+import { mountStaticEngineStatusBanner, scheduleStaticPrefetch } from "./pages_ui.js?v=0ac6bb7da5";
+import { isMuted, playToggleSound, toggleMute } from "./feedback.js?v=0ac6bb7da5";
+import { createMascotWidget } from "./mascot.js?v=0ac6bb7da5";
+import { mountPaperView } from "./paper_view.js?v=0ac6bb7da5";
+import { openDailyCheckinModal } from "./daily_checkin.js?v=0ac6bb7da5";
+import { computeAvailableStars, computeCheckinStreak } from "./pet_shop_engine.js?v=0ac6bb7da5";
+import { getLocalDateKey, loadPlaygroundStats, loadSavedQuizConfig, saveQuizConfig } from "./playground_shared.js?v=0ac6bb7da5";
+import { mountQuizView } from "./quiz_view.js?v=0ac6bb7da5";
+import { mountStatsView } from "./stats_view.js?v=0ac6bb7da5";
+import { mountChickenRabbitView } from "./chicken_rabbit_view.js?v=0ac6bb7da5";
+import { mountClockLabView } from "./clock_lab_view.js?v=0ac6bb7da5";
+import { mountGeometryPuzzleView } from "./geometry_puzzle_view.js?v=0ac6bb7da5";
+import { mountHanziCardsView } from "./hanzi_cards_view.js?v=0ac6bb7da5";
+import { mountPetShopView } from "./pet_shop_view.js?v=0ac6bb7da5";
+import { mountPkBattleView } from "./pk_battle_view.js?v=0ac6bb7da5";
+import { mountTreeLineView } from "./tree_line_view.js?v=0ac6bb7da5";
+import { mountTwentyFourView } from "./twenty_four_view.js?v=0ac6bb7da5";
+import { mountWordRelayView } from "./word_relay_view.js?v=0ac6bb7da5";
 import {
+  GRADE_TERM_OPTIONS,
   clearChildren,
   el,
   getSubjectIcon,
@@ -27,8 +28,8 @@ import {
   setPinyinEnabled,
   subscribePinyinChange,
   triggerPopAnimation,
-} from "./utils.js?v=bfb24cff46";
-import { mountWrongBookView } from "./wrong_book_view.js?v=bfb24cff46";
+} from "./utils.js?v=0ac6bb7da5";
+import { mountWrongBookView } from "./wrong_book_view.js?v=0ac6bb7da5";
 
 const DIFFICULTY_OPTIONS = [
   { value: "basic", label: "基础巩固", desc: "紧扣课本基础" },
@@ -339,6 +340,7 @@ function renderHomeView() {
     try {
       const session = await generateQuiz({
         grade: appState.config.grade,
+        term: appState.config.term,
         subject: "all",
         difficulty: "mixed",
         count: 5,
@@ -367,8 +369,8 @@ function renderHomeView() {
 
   const errorBox = el("div", { className: "feedback-box feedback-warn is-hidden" });
 
-  // Grade selector
-  const gradeGroup = el("div", { className: "chip-grid chip-grid-6" });
+  // Grade-term selector (12 buttons: 1上..6下)
+  const gradeGroup = el("div", { className: "chip-grid chip-grid-grade-terms" });
   // Subject selector
   const subjectGroup = el("div", { className: "chip-grid chip-grid-3" });
   // Difficulty selector
@@ -387,13 +389,16 @@ function renderHomeView() {
 
   function renderSelectorChips() {
     clearChildren(gradeGroup);
-    for (const g of appState.meta.grades) {
+    for (const item of GRADE_TERM_OPTIONS) {
+      const isSelected =
+        appState.config.grade === item.grade && Number(appState.config.term || 1) === item.term;
       const btn = el("button", {
         type: "button",
-        className: appState.config.grade === g ? "select-chip is-selected" : "select-chip",
-        text: `${g} 年级`,
+        className: isSelected ? "select-chip is-selected" : "select-chip",
+        text: item.label,
         onclick: () => {
-          appState.config.grade = g;
+          appState.config.grade = item.grade;
+          appState.config.term = item.term;
           saveQuizConfig(appState.config);
           renderSelectorChips();
         },
@@ -457,14 +462,18 @@ function renderHomeView() {
       olympiadGroup.appendChild(btn);
     }
 
-    const topics = appState.meta.olympiad_topics?.[String(appState.config.grade)] ||
+    const termKey = `${appState.config.grade}-${appState.config.term || 1}`;
+    const topics =
+      appState.meta.olympiad_topics_by_term?.[termKey] ||
+      appState.meta.olympiad_topics?.[String(appState.config.grade)] ||
       appState.meta.olympiad_topics?.[appState.config.grade] ||
       [];
     if (!olympiadEnabled) {
       olympiadTopicPreview.textContent =
         "💡 当前单科暂无奥数题；选择「数学」或「全科综合大冒险」即可开启奥数思维挑战！";
     } else if (topics.length > 0) {
-      olympiadTopicPreview.textContent = `${appState.config.grade}年级奥数专题包含：${topics.join("、")}（每题答对得 2 ⭐）`;
+      const termSuffix = Number(appState.config.term || 1) === 2 ? "下" : "上";
+      olympiadTopicPreview.textContent = `${appState.config.grade}年级${termSuffix}奥数专题包含：${topics.join("、")}（每题答对得 2 ⭐）`;
     } else {
       olympiadTopicPreview.textContent = "奥数拓展题每答对 1 题可获得 2 颗星星哦！";
     }
@@ -499,6 +508,7 @@ function renderHomeView() {
     try {
       const session = await generateQuiz({
         grade: appState.config.grade,
+        term: appState.config.term,
         subject: appState.config.subject,
         difficulty: appState.config.difficulty,
         count: appState.config.count,

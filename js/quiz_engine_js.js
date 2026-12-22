@@ -100,6 +100,10 @@ export function validateQuestion(q) {
   if (!isStrictInt(q.grade) || q.grade < 1 || q.grade > 6) {
     throw new Error("Field 'grade' must be an int between 1 and 6");
   }
+  const qTerm = q.term ?? 0;
+  if (!isStrictInt(qTerm) || (qTerm !== 0 && qTerm !== 1 && qTerm !== 2)) {
+    throw new Error("Field 'term' must be 0, 1, or 2");
+  }
   if (!SUBJECTS.includes(q.subject)) {
     throw new Error(`Invalid subject: ${JSON.stringify(q.subject)}`);
   }
@@ -209,9 +213,12 @@ function prepareQuestion(rawQ, seenIds, rng) {
   return validateQuestion(q);
 }
 
-function validateQuizArgs(grade, subject, difficulty, count, olympiadRatio, maxCount) {
+function validateQuizArgs(grade, subject, difficulty, count, olympiadRatio, maxCount, term = 0) {
   if (!isStrictInt(grade) || grade < 1 || grade > 6) {
     throw new Error(`Invalid grade: ${grade}. Expected an int between 1 and 6.`);
+  }
+  if (!isStrictInt(term) || (term !== 0 && term !== 1 && term !== 2)) {
+    throw new Error(`Invalid term: ${term}. Expected 0, 1, or 2.`);
   }
   if (typeof subject !== "string" || (subject !== "all" && !SUBJECTS.includes(subject))) {
     throw new Error(`Invalid subject: ${subject}.`);
@@ -305,7 +312,7 @@ export function createQuizEngine({ loadBank, loadOlympiadBank, rng = Math.random
     return Array.isArray(bank?.[candDiff]) ? bank[candDiff] : [];
   }
 
-  async function collectSlotQuestions(slot, grade, difficulty, needed, seenKeys, seenIds, failedKeys) {
+  async function collectSlotQuestions(slot, grade, difficulty, needed, seenKeys, seenIds, failedKeys, term = 0) {
     if (needed <= 0) return [];
     const collected = [];
     const targets = candidateTargets(slot, grade, difficulty);
@@ -315,8 +322,23 @@ export function createQuizEngine({ loadBank, loadOlympiadBank, rng = Math.random
       const pool = await fetchSlotPool(slot, candGrade, candDiff, failedKeys);
       if (!pool || pool.length === 0) continue;
 
-      const shuffled = shuffleArray(pool, rng);
-      for (const item of shuffled) {
+      const targetTerm = candGrade === grade ? term : 0;
+      const filteredPool =
+        targetTerm === 1 || targetTerm === 2
+          ? pool.filter((q) => {
+              const qt = Number(q?.term ?? 0);
+              return qt === 0 || qt === targetTerm;
+            })
+          : pool;
+      if (filteredPool.length === 0) continue;
+
+      let ordered = shuffleArray(filteredPool, rng);
+      if (targetTerm === 1 || targetTerm === 2) {
+        const exact = ordered.filter((q) => Number(q?.term ?? 0) === targetTerm);
+        const general = ordered.filter((q) => Number(q?.term ?? 0) !== targetTerm);
+        ordered = [...exact, ...general];
+      }
+      for (const item of ordered) {
         const key = dedupKey(item);
         if (seenKeys.has(key)) continue;
         const prepared = prepareQuestion(item, seenIds, rng);
@@ -330,10 +352,11 @@ export function createQuizEngine({ loadBank, loadOlympiadBank, rng = Math.random
   }
 
   async function generateQuestions(
-    { grade, subject = "all", difficulty = "mixed", count = 10, olympiad_ratio = 0.2 },
+    { grade, term = 0, subject = "all", difficulty = "mixed", count = 10, olympiad_ratio = 0.2 },
     maxCount
   ) {
-    const ratio = validateQuizArgs(grade, subject, difficulty, count, olympiad_ratio, maxCount);
+    const normTerm = term === undefined || term === null ? 0 : term;
+    const ratio = validateQuizArgs(grade, subject, difficulty, count, olympiad_ratio, maxCount, normTerm);
     const quotas = computeSubjectQuotas(subject, count, rng);
 
     // Pre-warm all needed primary-grade banks in parallel so multi-subject quizzes
@@ -374,7 +397,8 @@ export function createQuizEngine({ loadBank, loadOlympiadBank, rng = Math.random
             part,
             seenKeys,
             seenIds,
-            failedKeys
+            failedKeys,
+            normTerm
           );
           questions.push(...picked);
         }
@@ -386,7 +410,8 @@ export function createQuizEngine({ loadBank, loadOlympiadBank, rng = Math.random
             olympiadCount,
             seenKeys,
             seenIds,
-            failedKeys
+            failedKeys,
+            normTerm
           );
           questions.push(...pickedOly);
         }
@@ -399,7 +424,8 @@ export function createQuizEngine({ loadBank, loadOlympiadBank, rng = Math.random
             part,
             seenKeys,
             seenIds,
-            failedKeys
+            failedKeys,
+            normTerm
           );
           questions.push(...picked);
         }
@@ -414,6 +440,7 @@ export function createQuizEngine({ loadBank, loadOlympiadBank, rng = Math.random
       return generateQuestions(
         {
           grade: params?.grade,
+          term: params?.term ?? 0,
           subject: params?.subject ?? "all",
           difficulty: params?.difficulty ?? "mixed",
           count: params?.count ?? 10,
@@ -426,6 +453,7 @@ export function createQuizEngine({ loadBank, loadOlympiadBank, rng = Math.random
       return generateQuestions(
         {
           grade: params?.grade,
+          term: params?.term ?? 0,
           subject: params?.subject ?? "all",
           difficulty: params?.difficulty ?? "mixed",
           count: params?.count ?? 20,

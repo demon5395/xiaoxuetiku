@@ -1,6 +1,6 @@
 /* Pure-JS localStorage persistence repository compatible with schema_version=1. */
 
-import { gradeAnswer } from "./grader_js.js?v=bfb24cff46";
+import { gradeAnswer } from "./grader_js.js?v=0ac6bb7da5";
 
 export const STATIC_STATE_STORAGE_KEY = "primary_quiz_static_state_v1";
 export const SCHEMA_VERSION = 1;
@@ -17,6 +17,21 @@ export const OLYMPIAD_TOPICS = Object.freeze({
   4: ["鸡兔同笼", "盈亏问题", "等差数列", "容斥原理"],
   5: ["相遇与追及问题", "火车过桥与流水行船", "整除特征判断", "牛吃草基础问题"],
   6: ["工程问题", "浓度与利润率问题", "抽屉原理", "比例行程综合"],
+});
+
+export const OLYMPIAD_TOPICS_BY_TERM = Object.freeze({
+  "1-1": ["找规律填数", "排队问题"],
+  "1-2": ["移多补少"],
+  "2-1": ["图形等量代换", "锯木头与敲钟间隔问题"],
+  "2-2": ["倒推还原问题"],
+  "3-1": ["和差问题", "植树问题"],
+  "3-2": ["和倍与差倍问题", "周期余数问题"],
+  "4-1": ["等差数列", "容斥原理"],
+  "4-2": ["鸡兔同笼", "盈亏问题"],
+  "5-1": ["相遇与追及问题", "火车过桥与流水行船"],
+  "5-2": ["整除特征判断", "牛吃草基础问题"],
+  "6-1": ["工程问题", "浓度与利润率问题"],
+  "6-2": ["抽屉原理", "比例行程综合"],
 });
 
 export const BADGE_DEFINITIONS = Object.freeze([
@@ -768,10 +783,16 @@ export function createStaticRepository({
       for (const [g, list] of Object.entries(OLYMPIAD_TOPICS)) {
         topicsCopy[g] = [...list];
       }
+      const termTopicsCopy = {};
+      for (const [k, list] of Object.entries(OLYMPIAD_TOPICS_BY_TERM)) {
+        termTopicsCopy[k] = [...list];
+      }
       return {
         grades: [1, 2, 3, 4, 5, 6],
+        terms: [1, 2],
         subjects: [...SUBJECTS],
         olympiad_topics: topicsCopy,
+        olympiad_topics_by_term: termTopicsCopy,
         total_stars: getTotalStars(),
         today_count: Number(counts[0] || 0),
         today_correct: Number(counts[1] || 0),

@@ -1,5 +1,5 @@
-import { loadPlaygroundStats } from "./playground_shared.js?v=bfb24cff46";
-import { clearChildren, el } from "./utils.js?v=bfb24cff46";
+import { loadPlaygroundStats } from "./playground_shared.js?v=0ac6bb7da5";
+import { clearChildren, el } from "./utils.js?v=0ac6bb7da5";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 

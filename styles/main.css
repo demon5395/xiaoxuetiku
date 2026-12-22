@@ -3719,6 +3719,28 @@ body.is-quiz-mode .top-navbar {
   gap: 6px;
 }
 
+.chip-grid-grade-terms {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.chip-grid-grade-terms .select-chip {
+  padding: 10px 8px;
+}
+
+@media (max-width: 768px) {
+  .chip-grid-grade-terms {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .chip-grid-grade-terms .select-chip {
+    font-size: 14px;
+    padding: 9px 6px;
+  }
+}
+
 /* GitHub Pages static notice & JSON backup card */
 .engine-status-bar {
   max-width: 1120px;

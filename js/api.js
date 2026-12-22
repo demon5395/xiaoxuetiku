@@ -3,16 +3,16 @@
  * localStorage persistence.
  */
 
-import { createPinyinAnnotator } from "./pinyin_js.js?v=bfb24cff46";
-import { createStaticRepository, SUBJECTS } from "./repo_js.js?v=bfb24cff46";
-import { createQuizEngine } from "./quiz_engine_js.js?v=bfb24cff46";
+import { createPinyinAnnotator } from "./pinyin_js.js?v=0ac6bb7da5";
+import { createStaticRepository, SUBJECTS } from "./repo_js.js?v=0ac6bb7da5";
+import { createQuizEngine } from "./quiz_engine_js.js?v=0ac6bb7da5";
 import {
   buildPaperDocument,
   renderPaperHtml,
   validatePaperDocument,
-} from "./paper_js.js?v=bfb24cff46";
+} from "./paper_js.js?v=0ac6bb7da5";
 
-const BUILD_DATA_VERSION = "f779dbe0682d";
+const BUILD_DATA_VERSION = "f28c0ad30177";
 const MAX_PINYIN_ITEMS = 100;
 
 function resolveVersionQuery(explicitVersion) {
@@ -242,10 +242,11 @@ export function createStaticApiClient({
     return repo.getMeta();
   }
 
-  async function generateQuiz({ grade, subject, difficulty, count, olympiad_ratio } = {}) {
+  async function generateQuiz({ grade, term = 0, subject, difficulty, count, olympiad_ratio } = {}) {
     try {
       const questions = await engine.generateQuiz({
         grade,
+        term,
         subject,
         difficulty,
         count,

@@ -1,6 +1,6 @@
-import { computeCheckinStreak } from "./pet_shop_engine.js?v=bfb24cff46";
-import { annotatePinyinItems } from "./api.js?v=bfb24cff46";
-import { playToggleSound } from "./feedback.js?v=bfb24cff46";
+import { computeCheckinStreak } from "./pet_shop_engine.js?v=0ac6bb7da5";
+import { annotatePinyinItems } from "./api.js?v=0ac6bb7da5";
+import { playToggleSound } from "./feedback.js?v=0ac6bb7da5";
 import {
   clearChildren,
   el,
@@ -8,12 +8,13 @@ import {
   renderRubyContent,
   setPinyinEnabled,
   subscribePinyinChange,
-} from "./utils.js?v=bfb24cff46";
+} from "./utils.js?v=0ac6bb7da5";
 
 const PLAYGROUND_STORAGE_KEY = "primary_quiz_playground_stats_v1";
 export const QUIZ_CONFIG_STORAGE_KEY = "primary_quiz_last_config_v1";
 export const DEFAULT_QUIZ_CONFIG = {
   grade: 3,
+  term: 1,
   subject: "all",
   difficulty: "mixed",
   olympiad_ratio: 0.2,
@@ -31,6 +32,8 @@ export function sanitizeQuizConfig(raw) {
   }
   const gradeNum = Number(raw.grade);
   const grade = Number.isInteger(gradeNum) && gradeNum >= 1 && gradeNum <= 6 ? gradeNum : DEFAULT_QUIZ_CONFIG.grade;
+  const termNum = Number(raw.term);
+  const term = termNum === 1 || termNum === 2 ? termNum : DEFAULT_QUIZ_CONFIG.term;
   const subject = VALID_QUIZ_SUBJECTS.has(raw.subject) ? raw.subject : DEFAULT_QUIZ_CONFIG.subject;
   const difficulty = VALID_QUIZ_DIFFICULTIES.has(raw.difficulty) ? raw.difficulty : DEFAULT_QUIZ_CONFIG.difficulty;
   const ratioNum = Number(raw.olympiad_ratio);
@@ -38,7 +41,7 @@ export function sanitizeQuizConfig(raw) {
   const olympiad_ratio = matchedRatio !== undefined ? matchedRatio : DEFAULT_QUIZ_CONFIG.olympiad_ratio;
   const countNum = Number(raw.count);
   const count = VALID_QUIZ_COUNTS.has(countNum) ? countNum : DEFAULT_QUIZ_CONFIG.count;
-  return { grade, subject, difficulty, olympiad_ratio, count };
+  return { grade, term, subject, difficulty, olympiad_ratio, count };
 }
 
 export function loadSavedQuizConfig(storage = safeStorage()) {

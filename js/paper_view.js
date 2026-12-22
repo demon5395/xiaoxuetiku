@@ -1,5 +1,6 @@
-import { downloadPaperPdf, generatePaper } from "./api.js?v=bfb24cff46";
+import { downloadPaperPdf, generatePaper } from "./api.js?v=0ac6bb7da5";
 import {
+  GRADE_TERM_OPTIONS,
   buildDefaultPaperTitle,
   buildPaperPayload,
   clearChildren,
@@ -13,7 +14,7 @@ import {
   subscribePinyinChange,
   syncArithmeticPresentationPaper,
   triggerBrowserDownload,
-} from "./utils.js?v=bfb24cff46";
+} from "./utils.js?v=0ac6bb7da5";
 
 const A4_PREVIEW_NATURAL_WIDTH = 824;
 const A4_PREVIEW_NATURAL_HEIGHT = 1160;
@@ -140,7 +141,25 @@ function clampCount(rawCount, mode) {
   return Math.max(1, Math.min(max, Math.round(parsed)));
 }
 
-function getArithmeticPreset(grade) {
+const ARITHMETIC_TERM_PRESETS = {
+  "1-1": { operations: ["add", "sub", "compare", "missing_term"], number_range: 20, presentation: "horizontal", with_remainder: false },
+  "1-2": { operations: ["add", "sub", "compare", "missing_term", "unit_convert"], number_range: 100, presentation: "horizontal", with_remainder: false },
+  "2-1": { operations: ["add", "sub", "mul"], number_range: 100, presentation: "horizontal", with_remainder: false },
+  "2-2": { operations: ["add", "sub", "mul", "div"], number_range: 1000, presentation: "horizontal", with_remainder: true },
+  "3-1": { operations: ["add", "sub", "mul", "unit_convert"], number_range: 1000, presentation: "horizontal", with_remainder: false },
+  "3-2": { operations: ["add", "sub", "mul", "div", "decimal", "unit_convert"], number_range: 1000, presentation: "horizontal", with_remainder: false },
+  "4-1": { operations: ["add", "sub", "mul", "div", "unit_convert"], number_range: 1000, presentation: "step_by_step", with_remainder: false },
+  "4-2": { operations: ["add", "sub", "mul", "div", "mixed", "decimal"], number_range: 1000, presentation: "step_by_step", with_remainder: false },
+  "5-1": { operations: ["decimal", "mul", "div", "mixed"], number_range: 1000, presentation: "step_by_step", with_remainder: false },
+  "5-2": { operations: ["decimal", "mul", "div", "mixed", "fraction"], number_range: 1000, presentation: "step_by_step", with_remainder: false },
+  "6-1": { operations: ["fraction", "decimal", "mixed", "compare"], number_range: 1000, presentation: "horizontal", with_remainder: false },
+  "6-2": { operations: ["fraction", "decimal", "mixed", "compare", "unit_convert"], number_range: 1000, presentation: "horizontal", with_remainder: false },
+};
+
+function getArithmeticPreset(grade, term = 0) {
+  if (term === 1 || term === 2) {
+    return ARITHMETIC_TERM_PRESETS[`${grade}-${term}`] || ARITHMETIC_GRADE_PRESETS[grade] || ARITHMETIC_GRADE_PRESETS[3];
+  }
   return ARITHMETIC_GRADE_PRESETS[grade] || ARITHMETIC_GRADE_PRESETS[3];
 }
 
@@ -175,7 +194,8 @@ export function mountPaperView(container, appState, options = {}) {
     ? options.mode
     : "subject";
   const initialNumericGrade = Number(appState?.config?.grade) || 3;
-  const initialPreset = getArithmeticPreset(initialNumericGrade);
+  const initialTerm = Number(appState?.config?.term || 1);
+  const initialPreset = getArithmeticPreset(initialNumericGrade, initialTerm);
 
   const parsedOptionGrade =
     options.grade !== undefined &&
@@ -188,6 +208,7 @@ export function mountPaperView(container, appState, options = {}) {
   const state = {
     mode: initialMode,
     lastNumericGrade: parsedOptionGrade || initialNumericGrade,
+    term: options.term !== undefined ? Number(options.term) : initialTerm,
     grade:
       initialMode === "wrong_book"
         ? parsedOptionGrade ?? "all"
@@ -471,6 +492,7 @@ export function mountPaperView(container, appState, options = {}) {
       state.defaultPaperTitle = buildDefaultPaperTitle({
         mode: state.mode,
         grade: state.grade,
+        term: state.term,
         subject: state.subject,
         presentation: state.presentation,
       });
@@ -520,6 +542,7 @@ export function mountPaperView(container, appState, options = {}) {
       const payload = buildPaperPayload({
         mode: state.mode,
         grade: state.grade,
+        term: state.mode === "wrong_book" ? 0 : state.term,
         subject: state.subject,
         difficulty: state.difficulty,
         olympiad_ratio: state.olympiad_ratio,
@@ -542,6 +565,7 @@ export function mountPaperView(container, appState, options = {}) {
       const fallbackDefaultTitle = buildDefaultPaperTitle({
         mode: state.mode,
         grade: state.grade,
+        term: state.mode === "wrong_book" ? 0 : state.term,
         subject: state.subject,
         presentation: state.presentation,
       });
@@ -659,28 +683,52 @@ export function mountPaperView(container, appState, options = {}) {
   }
 
   function renderGradeBlock(parent) {
-    const grades = appState?.meta?.grades || [1, 2, 3, 4, 5, 6];
-    const items = state.mode === "wrong_book" ? ["all", ...grades] : grades;
-    const gridClass = items.length > 6 ? "chip-grid chip-grid-4" : "chip-grid chip-grid-6";
-    const grid = el("div", { className: gridClass });
+    if (state.mode === "wrong_book") {
+      const grades = appState?.meta?.grades || [1, 2, 3, 4, 5, 6];
+      const items = ["all", ...grades];
+      const grid = el("div", { className: "chip-grid chip-grid-4" });
+      for (const g of items) {
+        const isSelected = String(state.grade) === String(g);
+        grid.appendChild(
+          el("button", {
+            type: "button",
+            className: isSelected ? "select-chip select-chip-sm is-selected" : "select-chip select-chip-sm",
+            text: g === "all" ? "全部年级" : `${g} 年级`,
+            onclick: () => {
+              state.grade = g;
+              state.wrong_ids = null;
+              if (g !== "all") {
+                state.lastNumericGrade = Number(g);
+              }
+              renderAllControls();
+            },
+          }),
+        );
+      }
+      parent.appendChild(
+        el("div", { className: "config-block" }, [
+          el("h3", { className: "config-title", text: "1. 选择年级" }),
+          grid,
+        ]),
+      );
+      return;
+    }
 
-    for (const g of items) {
-      const isSelected = String(state.grade) === String(g);
+    const grid = el("div", { className: "chip-grid chip-grid-grade-terms" });
+    for (const item of GRADE_TERM_OPTIONS) {
+      const isSelected =
+        Number(state.grade) === item.grade && Number(state.term || 1) === item.term;
       grid.appendChild(
         el("button", {
           type: "button",
           className: isSelected ? "select-chip select-chip-sm is-selected" : "select-chip select-chip-sm",
-          text: g === "all" ? "全部年级" : `${g} 年级`,
+          text: item.label,
           onclick: () => {
-            state.grade = g;
-            if (state.mode === "wrong_book") {
-              state.wrong_ids = null;
-            }
-            if (g !== "all") {
-              state.lastNumericGrade = Number(g);
-            }
-            if (state.mode === "arithmetic" && typeof g === "number") {
-              const preset = getArithmeticPreset(g);
+            state.grade = item.grade;
+            state.term = item.term;
+            state.lastNumericGrade = item.grade;
+            if (state.mode === "arithmetic") {
+              const preset = getArithmeticPreset(item.grade, item.term);
               state.operations = [...preset.operations];
               state.number_range = preset.number_range;
               state.presentation = preset.presentation;
@@ -695,7 +743,7 @@ export function mountPaperView(container, appState, options = {}) {
 
     parent.appendChild(
       el("div", { className: "config-block" }, [
-        el("h3", { className: "config-title", text: "1. 选择年级" }),
+        el("h3", { className: "config-title", text: "1. 选择年级学期" }),
         grid,
       ]),
     );

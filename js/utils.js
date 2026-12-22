@@ -144,7 +144,7 @@ export function buildPaperPayload(config = {}) {
     const subject = typeof cfg.subject === "string" && cfg.subject ? cfg.subject : "all";
     const isTextbook = mode === "textbook";
     const allowOlympiad = !isTextbook && (subject === "math" || subject === "all");
-    return {
+    const res = {
       ...common,
       grade: Number(cfg.grade ?? 3),
       subject,
@@ -153,6 +153,10 @@ export function buildPaperPayload(config = {}) {
       count: Number(cfg.count ?? 20),
       columns: Number(cfg.columns ?? 1),
     };
+    if (cfg.term !== undefined && cfg.term !== null && Number(cfg.term) !== 0) {
+      res.term = Number(cfg.term);
+    }
+    return res;
   }
 
   if (mode === "arithmetic") {
@@ -161,7 +165,7 @@ export function buildPaperPayload(config = {}) {
     const ops = Array.isArray(cfg.operations) && cfg.operations.length > 0
       ? [...cfg.operations]
       : ["add", "sub"];
-    return {
+    const res = {
       ...common,
       grade: Number(cfg.grade ?? 3),
       count: Number(cfg.count ?? 30),
@@ -172,6 +176,10 @@ export function buildPaperPayload(config = {}) {
       with_remainder: Boolean(cfg.with_remainder),
       columns: Number(cfg.columns ?? defaultCols),
     };
+    if (cfg.term !== undefined && cfg.term !== null && Number(cfg.term) !== 0) {
+      res.term = Number(cfg.term);
+    }
+    return res;
   }
 
   // mode === "wrong_book"
@@ -207,6 +215,30 @@ const PAPER_GRADE_LABELS = Object.freeze({
   5: "五年级",
   6: "六年级",
 });
+
+export const GRADE_TERM_OPTIONS = Object.freeze([
+  { grade: 1, term: 1, key: "1-1", label: "一年级上" },
+  { grade: 1, term: 2, key: "1-2", label: "一年级下" },
+  { grade: 2, term: 1, key: "2-1", label: "二年级上" },
+  { grade: 2, term: 2, key: "2-2", label: "二年级下" },
+  { grade: 3, term: 1, key: "3-1", label: "三年级上" },
+  { grade: 3, term: 2, key: "3-2", label: "三年级下" },
+  { grade: 4, term: 1, key: "4-1", label: "四年级上" },
+  { grade: 4, term: 2, key: "4-2", label: "四年级下" },
+  { grade: 5, term: 1, key: "5-1", label: "五年级上" },
+  { grade: 5, term: 2, key: "5-2", label: "五年级下" },
+  { grade: 6, term: 1, key: "6-1", label: "六年级上" },
+  { grade: 6, term: 2, key: "6-2", label: "六年级下" },
+]);
+
+export function formatGradeLabel(grade, term = 0) {
+  const numericGrade = Number(grade);
+  const base = PAPER_GRADE_LABELS[numericGrade] || `${grade}年级`;
+  const termNum = Number(term || 0);
+  if (termNum === 1) return `${base}上`;
+  if (termNum === 2) return `${base}下`;
+  return base;
+}
 
 const PAPER_SUBJECT_LABELS = Object.freeze({
   all: "全科综合",
@@ -275,7 +307,9 @@ export function buildDefaultPaperTitle(config = {}) {
   const mode = typeof cfg.mode === "string" && cfg.mode ? cfg.mode : "subject";
   const rawGrade = cfg.grade;
   const numericGrade = Number(rawGrade);
-  const gradeLabel = PAPER_GRADE_LABELS[numericGrade] || "三年级";
+  const termNum = Number(cfg.term || 0);
+  const baseGradeLabel = PAPER_GRADE_LABELS[numericGrade] || "三年级";
+  const gradeLabel = termNum === 1 ? `${baseGradeLabel}上` : termNum === 2 ? `${baseGradeLabel}下` : baseGradeLabel;
 
   if (mode === "wrong_book") {
     const isAllGrade =
@@ -318,6 +352,7 @@ export function syncArithmeticPresentationPaper(paper, presentation, customTitle
   const defaultTitle = buildDefaultPaperTitle({
     mode: "arithmetic",
     grade: paper?.grade ?? 3,
+    term: paper?.term ?? 0,
     subject: "math",
     presentation: pres,
   });

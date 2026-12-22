@@ -3,7 +3,7 @@
  * Direct parity port of backend/subjects/arithmetic_drill.py.
  */
 
-import { validateQuestion } from "./quiz_engine_js.js?v=bfb24cff46";
+import { validateQuestion } from "./quiz_engine_js.js?v=0ac6bb7da5";
 
 export const MAX_ARITHMETIC_COUNT = 100;
 
@@ -204,11 +204,30 @@ function fmtScaledDec(intVal, scaleDigits) {
   return `${sign}${whole}.${frac}`;
 }
 
-export function getGradeArithmeticPreset(grade) {
+const TERM_PRESETS = {
+  "1-1": { operations: ["add", "sub", "compare", "missing_term"], number_range: 20, presentation: "horizontal", with_remainder: false },
+  "1-2": { operations: ["add", "sub", "compare", "missing_term", "unit_convert"], number_range: 100, presentation: "horizontal", with_remainder: false },
+  "2-1": { operations: ["add", "sub", "mul"], number_range: 100, presentation: "horizontal", with_remainder: false },
+  "2-2": { operations: ["add", "sub", "mul", "div"], number_range: 1000, presentation: "horizontal", with_remainder: true },
+  "3-1": { operations: ["add", "sub", "mul", "unit_convert"], number_range: 1000, presentation: "horizontal", with_remainder: false },
+  "3-2": { operations: ["add", "sub", "mul", "div", "decimal", "unit_convert"], number_range: 1000, presentation: "horizontal", with_remainder: false },
+  "4-1": { operations: ["add", "sub", "mul", "div", "unit_convert"], number_range: 1000, presentation: "step_by_step", with_remainder: false },
+  "4-2": { operations: ["add", "sub", "mul", "div", "mixed", "decimal"], number_range: 1000, presentation: "step_by_step", with_remainder: false },
+  "5-1": { operations: ["decimal", "mul", "div", "mixed"], number_range: 1000, presentation: "step_by_step", with_remainder: false },
+  "5-2": { operations: ["decimal", "mul", "div", "mixed", "fraction"], number_range: 1000, presentation: "step_by_step", with_remainder: false },
+  "6-1": { operations: ["fraction", "decimal", "mixed", "compare"], number_range: 1000, presentation: "horizontal", with_remainder: false },
+  "6-2": { operations: ["fraction", "decimal", "mixed", "compare", "unit_convert"], number_range: 1000, presentation: "horizontal", with_remainder: false },
+};
+
+export function getGradeArithmeticPreset(grade, term = 0) {
   if (!isValidInt(grade) || grade < 1 || grade > 6) {
     throw new Error(`Invalid grade: ${grade}. Expected an int between 1 and 6.`);
   }
-  const preset = GRADE_PRESETS[grade];
+  const normTerm = term === undefined || term === null ? 0 : term;
+  if (!isValidInt(normTerm) || (normTerm !== 0 && normTerm !== 1 && normTerm !== 2)) {
+    throw new Error(`Invalid term: ${term}. Expected 0, 1, or 2.`);
+  }
+  const preset = normTerm === 1 || normTerm === 2 ? TERM_PRESETS[`${grade}-${normTerm}`] : GRADE_PRESETS[grade];
   return {
     operations: preset.operations.slice(),
     number_range: preset.number_range,
@@ -264,8 +283,8 @@ function uniqueId(grade, rng, seenIds) {
   return qid;
 }
 
-function makeDrillQuestion(grade, category, prompt, answer, explanation, rng, seenIds, acceptableAnswers = []) {
-  return validateQuestion({
+function makeDrillQuestion(grade, category, prompt, answer, explanation, rng, seenIds, acceptableAnswers = [], term = 0) {
+  const q = {
     id: uniqueId(grade, rng, seenIds),
     grade,
     subject: "math",
@@ -279,7 +298,9 @@ function makeDrillQuestion(grade, category, prompt, answer, explanation, rng, se
     explanation,
     stars_reward: 1,
     visual: null,
-  });
+  };
+  if (term === 1 || term === 2) q.term = term;
+  return validateQuestion(q);
 }
 
 function formatAddItem(a, b) {
@@ -1123,8 +1144,13 @@ export function generateArithmeticDrills({
   carry_borrow_mode = "any",
   presentation = "horizontal",
   with_remainder = false,
+  term = 0,
   rng = Math.random,
 } = {}) {
+  const normTerm = term === undefined || term === null ? 0 : term;
+  if (!isValidInt(normTerm) || (normTerm !== 0 && normTerm !== 1 && normTerm !== 2)) {
+    throw new Error(`Invalid term: ${term}. Expected 0, 1, or 2.`);
+  }
   const ops = validateInputs(
     grade,
     count,
@@ -1216,7 +1242,7 @@ export function generateArithmeticDrills({
     consecutiveMisses.set(op, 0);
     seenSigs.add(sig);
     seenPrompts.add(prompt);
-    questions.push(makeDrillQuestion(grade, category, prompt, answer, explanation, rng, seenIds, alts));
+    questions.push(makeDrillQuestion(grade, category, prompt, answer, explanation, rng, seenIds, alts, normTerm));
   }
 
   if (questions.length < count) {
@@ -1233,6 +1259,7 @@ export function generateArithmeticDrills({
     warnings,
     config: {
       grade,
+      term: normTerm,
       count: questions.length,
       requested_count: count,
       operations: ops.slice(),
