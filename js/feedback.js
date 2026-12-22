@@ -1,4 +1,4 @@
-import { el } from "./utils.js?v=401a631dec";
+import { el } from "./utils.js?v=cf07de11a5";
 
 const MUTE_STORAGE_KEY = "primary_quiz_muted";
 

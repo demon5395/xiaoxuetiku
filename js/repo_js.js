@@ -1,6 +1,6 @@
 /* Pure-JS localStorage persistence repository compatible with schema_version=1. */
 
-import { gradeAnswer } from "./grader_js.js?v=401a631dec";
+import { gradeAnswer } from "./grader_js.js?v=cf07de11a5";
 
 export const STATIC_STATE_STORAGE_KEY = "primary_quiz_static_state_v1";
 export const SCHEMA_VERSION = 1;

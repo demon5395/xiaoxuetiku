@@ -5,7 +5,7 @@ import {
   playToggleSound,
   playWrongSound,
   showFloatingStar,
-} from "./feedback.js?v=401a631dec";
+} from "./feedback.js?v=cf07de11a5";
 import {
   MUL_DIV_STAGES,
   buildDivisionConcept,
@@ -13,15 +13,15 @@ import {
   checkMulDivAnswer,
   generateMulDivChallenge,
   getPithyRhyme,
-} from "./mul_div_engine.js?v=401a631dec";
+} from "./mul_div_engine.js?v=cf07de11a5";
 import {
   buildPlaygroundHeader,
   createRubyBinder,
   loadPlaygroundStats,
   recordPlaygroundWin,
-} from "./playground_shared.js?v=401a631dec";
-import { speakText } from "./tts_helper.js?v=401a631dec";
-import { clearChildren, el, triggerPopAnimation } from "./utils.js?v=401a631dec";
+} from "./playground_shared.js?v=cf07de11a5";
+import { speakText } from "./tts_helper.js?v=cf07de11a5";
+import { clearChildren, el, triggerPopAnimation } from "./utils.js?v=cf07de11a5";
 
 const TABS = [
   { key: "intro", label: "🧱 动手学原理" },

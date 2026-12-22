@@ -1,6 +1,6 @@
-import { computeCheckinStreak } from "./pet_shop_engine.js?v=401a631dec";
-import { annotatePinyinItems } from "./api.js?v=401a631dec";
-import { playToggleSound } from "./feedback.js?v=401a631dec";
+import { computeCheckinStreak } from "./pet_shop_engine.js?v=cf07de11a5";
+import { annotatePinyinItems } from "./api.js?v=cf07de11a5";
+import { playToggleSound } from "./feedback.js?v=cf07de11a5";
 import {
   clearChildren,
   el,
@@ -8,7 +8,7 @@ import {
   renderRubyContent,
   setPinyinEnabled,
   subscribePinyinChange,
-} from "./utils.js?v=401a631dec";
+} from "./utils.js?v=cf07de11a5";
 
 const PLAYGROUND_STORAGE_KEY = "primary_quiz_playground_stats_v1";
 export const QUIZ_CONFIG_STORAGE_KEY = "primary_quiz_last_config_v1";

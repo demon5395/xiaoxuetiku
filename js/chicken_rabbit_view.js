@@ -3,7 +3,7 @@ import {
   computeRaiseLegsSimulation,
   diagnoseChickenRabbitGuess,
   generateChickenRabbitCase,
-} from "./chicken_rabbit_engine.js?v=401a631dec";
+} from "./chicken_rabbit_engine.js?v=cf07de11a5";
 import {
   launchCelebration,
   playCorrectSound,
@@ -11,14 +11,14 @@ import {
   playToggleSound,
   playWrongSound,
   showFloatingStar,
-} from "./feedback.js?v=401a631dec";
+} from "./feedback.js?v=cf07de11a5";
 import {
   buildPlaygroundHeader,
   createRubyBinder,
   loadPlaygroundStats,
   recordPlaygroundWin,
-} from "./playground_shared.js?v=401a631dec";
-import { clearChildren, el, triggerPopAnimation } from "./utils.js?v=401a631dec";
+} from "./playground_shared.js?v=cf07de11a5";
+import { clearChildren, el, triggerPopAnimation } from "./utils.js?v=cf07de11a5";
 
 const DIFFICULTIES = [
   { key: "easy", label: "🌱 萌芽小笼" },

@@ -732,6 +732,41 @@ export function triggerPopAnimation(node, className = "is-popping") {
 }
 
 let cachedDialPromise = null;
+let cachedWebpSupport = null;
+
+/**
+ * 检测当前浏览器是否支持解码 WebP（结果会被缓存）。Node/无 DOM 环境返回 false。
+ * @returns {boolean}
+ */
+export function supportsWebp() {
+  if (cachedWebpSupport !== null) return cachedWebpSupport;
+  try {
+    if (typeof document === "undefined") {
+      cachedWebpSupport = false;
+      return cachedWebpSupport;
+    }
+    const canvas = document.createElement("canvas");
+    if (!canvas || typeof canvas.toDataURL !== "function") {
+      cachedWebpSupport = false;
+      return cachedWebpSupport;
+    }
+    cachedWebpSupport = canvas.toDataURL("image/webp").indexOf("data:image/webp") === 0;
+  } catch {
+    cachedWebpSupport = false;
+  }
+  return cachedWebpSupport;
+}
+
+/**
+ * 把 `/assets/xxx.png` 解析成实际可用的资源地址：支持 WebP 时走同名 `.webp`，否则保留 PNG 回退。
+ * @param {string} pngPath
+ * @returns {string}
+ */
+export function resolveAssetUrl(pngPath) {
+  if (!supportsWebp() || typeof pngPath !== "string") return pngPath;
+  return pngPath.replace(/\.png$/i, ".webp");
+}
+
 
 /**
  * Lazily load and cache /assets/clock-dial.png for canvas rendering.
@@ -746,7 +781,7 @@ export function loadClockDialImage() {
       const img = new Image();
       img.onload = () => resolve(img);
       img.onerror = () => resolve(null);
-      img.src = "./assets/clock-dial.png";
+      img.src = resolveAssetUrl("./assets/clock-dial.png");
     });
   }
   return cachedDialPromise;

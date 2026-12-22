@@ -1,5 +1,5 @@
-import { loadPlaygroundStats } from "./playground_shared.js?v=401a631dec";
-import { clearChildren, el } from "./utils.js?v=401a631dec";
+import { loadPlaygroundStats } from "./playground_shared.js?v=cf07de11a5";
+import { clearChildren, el, resolveAssetUrl } from "./utils.js?v=cf07de11a5";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -175,7 +175,7 @@ export function createMascotWidget({
   const img = el("img", {
     className: "mascot-img",
     alt: "学习伙伴小柴犬",
-    src: IDLE_SRC,
+    src: resolveAssetUrl(IDLE_SRC),
   });
 
   const stickerEl = el("span", { className: "mascot-sticker", text: "🐾" });
@@ -198,7 +198,7 @@ export function createMascotWidget({
     if (currentTargetSrc !== preferredSrc) {
       currentTargetSrc = preferredSrc;
       img.dataset.fallbackApplied = preferredSrc === IDLE_SRC ? "1" : "0";
-      img.src = preferredSrc;
+      img.src = resolveAssetUrl(preferredSrc);
     }
   }
 
@@ -211,7 +211,7 @@ export function createMascotWidget({
     }
     img.dataset.fallbackApplied = "1";
     currentTargetSrc = IDLE_SRC;
-    img.src = IDLE_SRC;
+    img.src = resolveAssetUrl(IDLE_SRC);
   });
 
   img.addEventListener("load", () => {
