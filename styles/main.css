@@ -3552,7 +3552,7 @@ body.is-quiz-mode .top-navbar {
 }
 
 .home-mode-tab.is-active {
-  background: linear-gradient(135deg, var(--coral) 0%, var(--coral-dark) 100%);
+  background: linear-gradient(135deg, var(--coral) 0%, var(--coral-deep) 100%);
   color: #fff;
   box-shadow: 0 4px 12px rgba(255, 107, 92, 0.25);
 }
@@ -3654,7 +3654,7 @@ body.is-quiz-mode .top-navbar {
   border-style: solid;
   border-color: var(--coral);
   background: #fff4ef;
-  color: var(--coral-dark);
+  color: var(--coral-deep);
 }
 
 .dictation-tiles-grid {
@@ -3710,7 +3710,7 @@ body.is-quiz-mode .top-navbar {
 .dictation-zh-picked {
   font-size: 24px;
   font-weight: 900;
-  color: var(--coral-dark);
+  color: var(--coral-deep);
 }
 
 .dictation-zh-choices {

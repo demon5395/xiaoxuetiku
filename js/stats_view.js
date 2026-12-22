@@ -1,12 +1,12 @@
-import { createRetrySession, fetchStats, fetchWrongBook } from "./api.js?v=1e7defd88d";
-import { mountBackupCard } from "./pages_ui.js?v=1e7defd88d";
-import { computeCheckinStreak } from "./pet_shop_engine.js?v=1e7defd88d";
+import { createRetrySession, fetchStats, fetchWrongBook } from "./api.js?v=bfb24cff46";
+import { mountBackupCard } from "./pages_ui.js?v=bfb24cff46";
+import { computeCheckinStreak } from "./pet_shop_engine.js?v=bfb24cff46";
 import {
   computePlaygroundMedals,
   computeWeaknessHotspots,
   getLocalDateKey,
   loadPlaygroundStats,
-} from "./playground_shared.js?v=1e7defd88d";
+} from "./playground_shared.js?v=bfb24cff46";
 import {
   clearChildren,
   el,
@@ -17,7 +17,7 @@ import {
   getSubjectIcon,
   getSubjectLabel,
   setBannerMessage,
-} from "./utils.js?v=1e7defd88d";
+} from "./utils.js?v=bfb24cff46";
 
 const ORDERED_SUBJECTS = ["chinese", "math", "english", "science", "morality"];
 

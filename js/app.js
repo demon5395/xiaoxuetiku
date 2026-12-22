@@ -1,22 +1,22 @@
-import { fetchMeta, generateQuiz } from "./api.js?v=1e7defd88d";
-import { mountStaticEngineStatusBanner, scheduleStaticPrefetch } from "./pages_ui.js?v=1e7defd88d";
-import { isMuted, playToggleSound, toggleMute } from "./feedback.js?v=1e7defd88d";
-import { createMascotWidget } from "./mascot.js?v=1e7defd88d";
-import { mountPaperView } from "./paper_view.js?v=1e7defd88d";
-import { openDailyCheckinModal } from "./daily_checkin.js?v=1e7defd88d";
-import { computeAvailableStars, computeCheckinStreak } from "./pet_shop_engine.js?v=1e7defd88d";
-import { getLocalDateKey, loadPlaygroundStats, loadSavedQuizConfig, saveQuizConfig } from "./playground_shared.js?v=1e7defd88d";
-import { mountQuizView } from "./quiz_view.js?v=1e7defd88d";
-import { mountStatsView } from "./stats_view.js?v=1e7defd88d";
-import { mountChickenRabbitView } from "./chicken_rabbit_view.js?v=1e7defd88d";
-import { mountClockLabView } from "./clock_lab_view.js?v=1e7defd88d";
-import { mountGeometryPuzzleView } from "./geometry_puzzle_view.js?v=1e7defd88d";
-import { mountHanziCardsView } from "./hanzi_cards_view.js?v=1e7defd88d";
-import { mountPetShopView } from "./pet_shop_view.js?v=1e7defd88d";
-import { mountPkBattleView } from "./pk_battle_view.js?v=1e7defd88d";
-import { mountTreeLineView } from "./tree_line_view.js?v=1e7defd88d";
-import { mountTwentyFourView } from "./twenty_four_view.js?v=1e7defd88d";
-import { mountWordRelayView } from "./word_relay_view.js?v=1e7defd88d";
+import { fetchMeta, generateQuiz } from "./api.js?v=bfb24cff46";
+import { mountStaticEngineStatusBanner, scheduleStaticPrefetch } from "./pages_ui.js?v=bfb24cff46";
+import { isMuted, playToggleSound, toggleMute } from "./feedback.js?v=bfb24cff46";
+import { createMascotWidget } from "./mascot.js?v=bfb24cff46";
+import { mountPaperView } from "./paper_view.js?v=bfb24cff46";
+import { openDailyCheckinModal } from "./daily_checkin.js?v=bfb24cff46";
+import { computeAvailableStars, computeCheckinStreak } from "./pet_shop_engine.js?v=bfb24cff46";
+import { getLocalDateKey, loadPlaygroundStats, loadSavedQuizConfig, saveQuizConfig } from "./playground_shared.js?v=bfb24cff46";
+import { mountQuizView } from "./quiz_view.js?v=bfb24cff46";
+import { mountStatsView } from "./stats_view.js?v=bfb24cff46";
+import { mountChickenRabbitView } from "./chicken_rabbit_view.js?v=bfb24cff46";
+import { mountClockLabView } from "./clock_lab_view.js?v=bfb24cff46";
+import { mountGeometryPuzzleView } from "./geometry_puzzle_view.js?v=bfb24cff46";
+import { mountHanziCardsView } from "./hanzi_cards_view.js?v=bfb24cff46";
+import { mountPetShopView } from "./pet_shop_view.js?v=bfb24cff46";
+import { mountPkBattleView } from "./pk_battle_view.js?v=bfb24cff46";
+import { mountTreeLineView } from "./tree_line_view.js?v=bfb24cff46";
+import { mountTwentyFourView } from "./twenty_four_view.js?v=bfb24cff46";
+import { mountWordRelayView } from "./word_relay_view.js?v=bfb24cff46";
 import {
   clearChildren,
   el,
@@ -27,8 +27,8 @@ import {
   setPinyinEnabled,
   subscribePinyinChange,
   triggerPopAnimation,
-} from "./utils.js?v=1e7defd88d";
-import { mountWrongBookView } from "./wrong_book_view.js?v=1e7defd88d";
+} from "./utils.js?v=bfb24cff46";
+import { mountWrongBookView } from "./wrong_book_view.js?v=bfb24cff46";
 
 const DIFFICULTY_OPTIONS = [
   { value: "basic", label: "基础巩固", desc: "紧扣课本基础" },

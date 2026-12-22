@@ -3,17 +3,17 @@
  * Direct parity port of backend/paper.py.
  */
 
-import { isPinyinExemptQuestion } from "./pinyin_js.js?v=1e7defd88d";
+import { isPinyinExemptQuestion } from "./pinyin_js.js?v=bfb24cff46";
 import {
   SUBJECTS,
   copyQuestion,
   validateQuestion,
-} from "./quiz_engine_js.js?v=1e7defd88d";
+} from "./quiz_engine_js.js?v=bfb24cff46";
 import {
   VALID_PRESENTATIONS,
   generateArithmeticDrills,
   getGradeArithmeticPreset,
-} from "./arithmetic_drill_js.js?v=1e7defd88d";
+} from "./arithmetic_drill_js.js?v=bfb24cff46";
 
 export const VALID_PAPER_MODES = ["subject", "textbook", "arithmetic", "wrong_book"];
 export const VALID_SECTION_LAYOUTS = ["standard", "arithmetic_grid"];

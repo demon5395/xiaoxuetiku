@@ -4,7 +4,7 @@ import {
   playToggleSound,
   playWrongSound,
   showFloatingStar,
-} from "./feedback.js?v=1e7defd88d";
+} from "./feedback.js?v=bfb24cff46";
 import {
   DICTATION_WORDS,
   HANZI_CONFUSABLES,
@@ -12,15 +12,15 @@ import {
   HANZI_STROKE_CARDS,
   buildChinesePickPuzzle,
   buildEnglishTilePuzzle,
-} from "./hanzi_cards_engine.js?v=1e7defd88d";
+} from "./hanzi_cards_engine.js?v=bfb24cff46";
 import {
   buildPlaygroundHeader,
   createRubyBinder,
   loadPlaygroundStats,
   toggleReviewWord,
-} from "./playground_shared.js?v=1e7defd88d";
-import { isSpeechSupported, speakText } from "./tts_helper.js?v=1e7defd88d";
-import { clearChildren, el } from "./utils.js?v=1e7defd88d";
+} from "./playground_shared.js?v=bfb24cff46";
+import { isSpeechSupported, speakText } from "./tts_helper.js?v=bfb24cff46";
+import { clearChildren, el } from "./utils.js?v=bfb24cff46";
 
 const TABS = [
   { key: "poly", label: "🔊 多音字宝库" },
