@@ -5,21 +5,21 @@ import {
   playToggleSound,
   playWrongSound,
   showFloatingStar,
-} from "./feedback.js?v=f875a54271";
+} from "./feedback.js?v=1e7defd88d";
 import {
   buildPlaygroundHeader,
   createRubyBinder,
   loadPlaygroundStats,
   recordPlaygroundWin,
-} from "./playground_shared.js?v=f875a54271";
-import { speakText } from "./tts_helper.js?v=f875a54271";
-import { clearChildren, el } from "./utils.js?v=f875a54271";
+} from "./playground_shared.js?v=1e7defd88d";
+import { speakText } from "./tts_helper.js?v=1e7defd88d";
+import { clearChildren, el } from "./utils.js?v=1e7defd88d";
 import {
   FLY_FLOWER_KEYWORDS,
   buildIdiomChoices,
   getPoemRoundsByKeyword,
   startIdiomChain,
-} from "./word_relay_engine.js?v=f875a54271";
+} from "./word_relay_engine.js?v=1e7defd88d";
 
 export function mountWordRelayView(container, { onBackHome } = {}) {
   clearChildren(container);

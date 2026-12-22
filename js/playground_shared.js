@@ -1,6 +1,6 @@
-import { computeCheckinStreak } from "./pet_shop_engine.js?v=f875a54271";
-import { annotatePinyinItems } from "./api.js?v=f875a54271";
-import { playToggleSound } from "./feedback.js?v=f875a54271";
+import { computeCheckinStreak } from "./pet_shop_engine.js?v=1e7defd88d";
+import { annotatePinyinItems } from "./api.js?v=1e7defd88d";
+import { playToggleSound } from "./feedback.js?v=1e7defd88d";
 import {
   clearChildren,
   el,
@@ -8,9 +8,107 @@ import {
   renderRubyContent,
   setPinyinEnabled,
   subscribePinyinChange,
-} from "./utils.js?v=f875a54271";
+} from "./utils.js?v=1e7defd88d";
 
 const PLAYGROUND_STORAGE_KEY = "primary_quiz_playground_stats_v1";
+export const QUIZ_CONFIG_STORAGE_KEY = "primary_quiz_last_config_v1";
+export const DEFAULT_QUIZ_CONFIG = {
+  grade: 3,
+  subject: "all",
+  difficulty: "mixed",
+  olympiad_ratio: 0.2,
+  count: 10,
+};
+
+const VALID_QUIZ_SUBJECTS = new Set(["all", "chinese", "math", "english", "science", "morality"]);
+const VALID_QUIZ_DIFFICULTIES = new Set(["basic", "advanced", "mixed"]);
+const VALID_OLYMPIAD_RATIOS = [0, 0.2, 0.5, 1];
+const VALID_QUIZ_COUNTS = new Set([5, 10, 15, 20]);
+
+export function sanitizeQuizConfig(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return { ...DEFAULT_QUIZ_CONFIG };
+  }
+  const gradeNum = Number(raw.grade);
+  const grade = Number.isInteger(gradeNum) && gradeNum >= 1 && gradeNum <= 6 ? gradeNum : DEFAULT_QUIZ_CONFIG.grade;
+  const subject = VALID_QUIZ_SUBJECTS.has(raw.subject) ? raw.subject : DEFAULT_QUIZ_CONFIG.subject;
+  const difficulty = VALID_QUIZ_DIFFICULTIES.has(raw.difficulty) ? raw.difficulty : DEFAULT_QUIZ_CONFIG.difficulty;
+  const ratioNum = Number(raw.olympiad_ratio);
+  const matchedRatio = VALID_OLYMPIAD_RATIOS.find((r) => Math.abs(r - ratioNum) < 1e-6);
+  const olympiad_ratio = matchedRatio !== undefined ? matchedRatio : DEFAULT_QUIZ_CONFIG.olympiad_ratio;
+  const countNum = Number(raw.count);
+  const count = VALID_QUIZ_COUNTS.has(countNum) ? countNum : DEFAULT_QUIZ_CONFIG.count;
+  return { grade, subject, difficulty, olympiad_ratio, count };
+}
+
+export function loadSavedQuizConfig(storage = safeStorage()) {
+  if (!storage) return { ...DEFAULT_QUIZ_CONFIG };
+  try {
+    const raw = storage.getItem(QUIZ_CONFIG_STORAGE_KEY);
+    if (!raw) return { ...DEFAULT_QUIZ_CONFIG };
+    return sanitizeQuizConfig(JSON.parse(raw));
+  } catch {
+    return { ...DEFAULT_QUIZ_CONFIG };
+  }
+}
+
+export function saveQuizConfig(config, storage = safeStorage()) {
+  const clean = sanitizeQuizConfig(config);
+  if (storage) {
+    try {
+      storage.setItem(QUIZ_CONFIG_STORAGE_KEY, JSON.stringify(clean));
+    } catch {
+      // Ignore quota or sandboxed storage errors.
+    }
+  }
+  return clean;
+}
+
+export function computeWeaknessHotspots(wrongItems, limit = 3) {
+  if (!Array.isArray(wrongItems) || wrongItems.length === 0) return [];
+  const groups = new Map();
+  for (const item of wrongItems) {
+    if (!item || Number(item.mastered || 0) !== 0) continue;
+    const idNum = Number(item.id);
+    if (!Number.isInteger(idNum) || idNum <= 0) continue;
+    const q = item.question && typeof item.question === "object" ? item.question : {};
+    const subject = String(q.subject || "math");
+    const category = String(q.category || "综合练习").trim() || "综合练习";
+    const key = `${subject}::${category}`;
+    if (!groups.has(key)) {
+      groups.set(key, {
+        subject,
+        category,
+        count: 0,
+        totalWrongs: 0,
+        _items: [],
+      });
+    }
+    const g = groups.get(key);
+    const wrongs = Math.max(1, Number(item.wrong_count || 1));
+    g.count += 1;
+    g.totalWrongs += wrongs;
+    g._items.push({ id: idNum, wrongs });
+  }
+
+  return Array.from(groups.values())
+    .sort((a, b) => {
+      if (b.count !== a.count) return b.count - a.count;
+      if (b.totalWrongs !== a.totalWrongs) return b.totalWrongs - a.totalWrongs;
+      return a.category.localeCompare(b.category, "zh-CN");
+    })
+    .slice(0, Math.max(1, Number(limit) || 3))
+    .map((g) => ({
+      subject: g.subject,
+      category: g.category,
+      count: g.count,
+      totalWrongs: g.totalWrongs,
+      wrongIds: g._items
+        .slice()
+        .sort((a, b) => b.wrongs - a.wrongs || a.id - b.id)
+        .map((x) => x.id),
+    }));
+}
 
 function safeStorage() {
   try {

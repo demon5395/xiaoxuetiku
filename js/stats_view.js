@@ -1,11 +1,12 @@
-import { fetchStats } from "./api.js?v=f875a54271";
-import { mountBackupCard } from "./pages_ui.js?v=f875a54271";
-import { computeCheckinStreak } from "./pet_shop_engine.js?v=f875a54271";
+import { createRetrySession, fetchStats, fetchWrongBook } from "./api.js?v=1e7defd88d";
+import { mountBackupCard } from "./pages_ui.js?v=1e7defd88d";
+import { computeCheckinStreak } from "./pet_shop_engine.js?v=1e7defd88d";
 import {
   computePlaygroundMedals,
+  computeWeaknessHotspots,
   getLocalDateKey,
   loadPlaygroundStats,
-} from "./playground_shared.js?v=f875a54271";
+} from "./playground_shared.js?v=1e7defd88d";
 import {
   clearChildren,
   el,
@@ -15,14 +16,15 @@ import {
   getDifficultyLabel,
   getSubjectIcon,
   getSubjectLabel,
-} from "./utils.js?v=f875a54271";
+  setBannerMessage,
+} from "./utils.js?v=1e7defd88d";
 
 const ORDERED_SUBJECTS = ["chinese", "math", "english", "science", "morality"];
 
 /**
  * Mount the Achievements & Practice Stats view.
  */
-export function mountStatsView(container) {
+export function mountStatsView(container, options = {}) {
   clearChildren(container);
 
   const loadingCard = el("div", { className: "card empty-state-card" }, [
@@ -31,10 +33,14 @@ export function mountStatsView(container) {
   ]);
   container.appendChild(loadingCard);
 
-  fetchStats()
-    .then((stats) => {
+  Promise.all([
+    fetchStats(),
+    fetchWrongBook({ mastered: 0 }).catch(() => ({ items: [] })),
+  ])
+    .then(([stats, wrongRes]) => {
       if (!loadingCard.isConnected) return;
-      renderStats(container, stats);
+      const hotspots = computeWeaknessHotspots(wrongRes?.items || [], 3);
+      renderStats(container, stats, hotspots, options);
     })
     .catch((err) => {
       if (!loadingCard.isConnected) return;
@@ -47,7 +53,7 @@ export function mountStatsView(container) {
     });
 }
 
-function renderStats(container, stats) {
+function renderStats(container, stats, hotspots = [], options = {}) {
   clearChildren(container);
 
   const kpiGrid = el("div", { className: "stats-kpi-grid" }, [
@@ -207,14 +213,95 @@ function renderStats(container, stats) {
     ),
   ]);
 
+  const weaknessFeedback = el("div", { className: "feedback-box feedback-warn is-hidden" });
+  const prioritizedWrongIds = Array.from(
+    new Set(hotspots.flatMap((h) => h.wrongIds)),
+  ).slice(0, 10);
+
+  async function launchTargetedDrill(btn, wrongIds, fallbackLabel) {
+    if (!Array.isArray(wrongIds) || wrongIds.length === 0) return;
+    setBannerMessage(weaknessFeedback, "");
+    btn.disabled = true;
+    btn.textContent = "⏳ 组题中...";
+    try {
+      const session = await createRetrySession({
+        wrong_ids: wrongIds.slice(0, 10),
+        limit: Math.min(10, wrongIds.length),
+      });
+      options.onStartRetrySession?.(session);
+    } catch (err) {
+      btn.disabled = false;
+      btn.textContent = fallbackLabel;
+      setBannerMessage(weaknessFeedback, err?.message || "启动专项练习失败，请稍后重试。");
+    }
+  }
+
+  const drillAllBtn = el("button", {
+    type: "button",
+    className: "btn btn-primary btn-sm",
+    text: `🎯 针对薄弱项再练 ${Math.min(10, prioritizedWrongIds.length)} 题`,
+    onclick: () =>
+      launchTargetedDrill(
+        drillAllBtn,
+        prioritizedWrongIds,
+        `🎯 针对薄弱项再练 ${Math.min(10, prioritizedWrongIds.length)} 题`,
+      ),
+  });
+
+  const weaknessCard = el("section", { className: "card stats-section-card weakness-hotspot-card" }, [
+    el("div", { className: "weakness-head-row" }, [
+      el("div", {}, [
+        el("h2", { className: "section-title", text: "⚠️ 本周易错热点" }),
+        el("p", {
+          className: "muted-note",
+          text: "自动聚合同类未掌握错题，先攻克扣分最多的考点",
+        }),
+      ]),
+      ...(prioritizedWrongIds.length > 0 && typeof options.onStartRetrySession === "function"
+        ? [drillAllBtn]
+        : []),
+    ]),
+    weaknessFeedback,
+    ...(hotspots.length === 0
+      ? [el("p", { className: "muted-note", text: "🎉 太棒了！目前没有未掌握的错题热点。" })]
+      : [
+          el(
+            "div",
+            { className: "weakness-list" },
+            hotspots.map((spot) => {
+              const singleLabel = "🎯 专项巩固";
+              const singleBtn = el("button", {
+                type: "button",
+                className: "btn btn-secondary btn-sm",
+                text: singleLabel,
+                onclick: () => launchTargetedDrill(singleBtn, spot.wrongIds, singleLabel),
+              });
+              return el("div", { className: "weakness-row" }, [
+                el("div", { className: "weakness-meta" }, [
+                  el("strong", {
+                    text: `${getSubjectIcon(spot.subject)} ${getSubjectLabel(spot.subject)} · ${spot.category}`,
+                  }),
+                  el("span", {
+                    className: "weakness-sub",
+                    text: `待攻克 ${spot.count} 题 · 累计错 ${spot.totalWrongs} 次`,
+                  }),
+                ]),
+                ...(typeof options.onStartRetrySession === "function" ? [singleBtn] : []),
+              ]);
+            }),
+          ),
+        ]),
+  ]);
+
   const wrap = el("div", { className: "stats-view-wrap" }, [
     kpiGrid,
+    weaknessCard,
     subjectCard,
     badgeCard,
     playgroundCard,
     historyCard,
   ]);
-  mountBackupCard(wrap, { onImported: () => mountStatsView(container) });
+  mountBackupCard(wrap, { onImported: () => mountStatsView(container, options) });
   container.appendChild(wrap);
 }
 

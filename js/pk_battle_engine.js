@@ -2,7 +2,7 @@
  * Pure-JS 2-Player Same-Screen PK Battle Engine (口算抢答 / 24点竞速).
  */
 
-import { dealTwentyFourPuzzle } from "./twenty_four_engine.js?v=f875a54271";
+import { dealTwentyFourPuzzle } from "./twenty_four_engine.js?v=1e7defd88d";
 
 function randInt(rng, min, max) {
   return Math.floor(rng() * (max - min + 1)) + min;

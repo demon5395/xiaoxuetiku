@@ -1,0 +1,20 @@
+{
+  "name": "小学刷题乐园 · 开心闯关赢星星",
+  "short_name": "刷题乐园",
+  "description": "小学 1–6 年级全科智能刷题、奥数拓展与趣味思维游乐场",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#ff7a6b",
+  "background_color": "#fffdf7",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "./assets/mascot-idle.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

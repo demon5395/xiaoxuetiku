@@ -3528,6 +3528,197 @@ body.is-quiz-mode .top-navbar {
   font-weight: 800;
 }
 
+.home-mode-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 6px;
+  background: #fff8ed;
+  border: 2px solid #f5dfc3;
+  border-radius: 18px;
+}
+
+.home-mode-tab {
+  min-height: 44px;
+  border: none;
+  border-radius: 13px;
+  background: transparent;
+  color: var(--text-soft);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.12s ease, background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.home-mode-tab.is-active {
+  background: linear-gradient(135deg, var(--coral) 0%, var(--coral-dark) 100%);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(255, 107, 92, 0.25);
+}
+
+@media (max-width: 768px) {
+  .home-layout {
+    gap: 14px;
+  }
+
+  .home-hero-card {
+    padding: 16px;
+    gap: 12px;
+  }
+
+  .hero-title {
+    font-size: 21px;
+    margin: 6px 0 4px;
+  }
+
+  .hero-today-stat {
+    font-size: 14px;
+    margin-bottom: 10px;
+  }
+}
+
+.weakness-head-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.weakness-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.weakness-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #fff7f3;
+  border: 1.5px solid #ffd8c7;
+}
+
+.weakness-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.weakness-sub {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-soft);
+}
+
+.dictation-mode-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.dictation-interactive-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 10px 0 14px;
+}
+
+.dictation-slots-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+
+.dictation-letter-slot {
+  min-width: 44px;
+  height: 48px;
+  border-radius: 12px;
+  border: 2px dashed #93c5fd;
+  background: #f8fbff;
+  font-size: 22px;
+  font-weight: 900;
+  color: var(--text-main);
+  cursor: pointer;
+}
+
+.dictation-letter-slot.is-filled {
+  border-style: solid;
+  border-color: var(--coral);
+  background: #fff4ef;
+  color: var(--coral-dark);
+}
+
+.dictation-tiles-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+
+.dictation-tile-btn {
+  min-width: 44px;
+  height: 44px;
+  padding: 0 10px;
+  border-radius: 12px;
+  border: 2px solid #f2cba2;
+  background: #fffdf8;
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--text-main);
+  cursor: pointer;
+  box-shadow: 0 3px 0 #ead5b9;
+}
+
+.dictation-tile-btn.is-used {
+  opacity: 0.35;
+  box-shadow: none;
+  cursor: default;
+}
+
+.dictation-zh-slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+}
+
+.dictation-zh-slot-card {
+  padding: 12px;
+  border-radius: 14px;
+  background: #fffaf2;
+  border: 1.5px solid #f4ddc0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dictation-zh-slot-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dictation-zh-picked {
+  font-size: 24px;
+  font-weight: 900;
+  color: var(--coral-dark);
+}
+
+.dictation-zh-choices {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
 /* GitHub Pages static notice & JSON backup card */
 .engine-status-bar {
   max-width: 1120px;

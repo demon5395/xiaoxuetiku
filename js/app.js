@@ -1,22 +1,22 @@
-import { fetchMeta, generateQuiz } from "./api.js?v=f875a54271";
-import { mountStaticEngineStatusBanner, scheduleStaticPrefetch } from "./pages_ui.js?v=f875a54271";
-import { isMuted, playToggleSound, toggleMute } from "./feedback.js?v=f875a54271";
-import { createMascotWidget } from "./mascot.js?v=f875a54271";
-import { mountPaperView } from "./paper_view.js?v=f875a54271";
-import { openDailyCheckinModal } from "./daily_checkin.js?v=f875a54271";
-import { computeAvailableStars, computeCheckinStreak } from "./pet_shop_engine.js?v=f875a54271";
-import { getLocalDateKey, loadPlaygroundStats } from "./playground_shared.js?v=f875a54271";
-import { mountQuizView } from "./quiz_view.js?v=f875a54271";
-import { mountStatsView } from "./stats_view.js?v=f875a54271";
-import { mountChickenRabbitView } from "./chicken_rabbit_view.js?v=f875a54271";
-import { mountClockLabView } from "./clock_lab_view.js?v=f875a54271";
-import { mountGeometryPuzzleView } from "./geometry_puzzle_view.js?v=f875a54271";
-import { mountHanziCardsView } from "./hanzi_cards_view.js?v=f875a54271";
-import { mountPetShopView } from "./pet_shop_view.js?v=f875a54271";
-import { mountPkBattleView } from "./pk_battle_view.js?v=f875a54271";
-import { mountTreeLineView } from "./tree_line_view.js?v=f875a54271";
-import { mountTwentyFourView } from "./twenty_four_view.js?v=f875a54271";
-import { mountWordRelayView } from "./word_relay_view.js?v=f875a54271";
+import { fetchMeta, generateQuiz } from "./api.js?v=1e7defd88d";
+import { mountStaticEngineStatusBanner, scheduleStaticPrefetch } from "./pages_ui.js?v=1e7defd88d";
+import { isMuted, playToggleSound, toggleMute } from "./feedback.js?v=1e7defd88d";
+import { createMascotWidget } from "./mascot.js?v=1e7defd88d";
+import { mountPaperView } from "./paper_view.js?v=1e7defd88d";
+import { openDailyCheckinModal } from "./daily_checkin.js?v=1e7defd88d";
+import { computeAvailableStars, computeCheckinStreak } from "./pet_shop_engine.js?v=1e7defd88d";
+import { getLocalDateKey, loadPlaygroundStats, loadSavedQuizConfig, saveQuizConfig } from "./playground_shared.js?v=1e7defd88d";
+import { mountQuizView } from "./quiz_view.js?v=1e7defd88d";
+import { mountStatsView } from "./stats_view.js?v=1e7defd88d";
+import { mountChickenRabbitView } from "./chicken_rabbit_view.js?v=1e7defd88d";
+import { mountClockLabView } from "./clock_lab_view.js?v=1e7defd88d";
+import { mountGeometryPuzzleView } from "./geometry_puzzle_view.js?v=1e7defd88d";
+import { mountHanziCardsView } from "./hanzi_cards_view.js?v=1e7defd88d";
+import { mountPetShopView } from "./pet_shop_view.js?v=1e7defd88d";
+import { mountPkBattleView } from "./pk_battle_view.js?v=1e7defd88d";
+import { mountTreeLineView } from "./tree_line_view.js?v=1e7defd88d";
+import { mountTwentyFourView } from "./twenty_four_view.js?v=1e7defd88d";
+import { mountWordRelayView } from "./word_relay_view.js?v=1e7defd88d";
 import {
   clearChildren,
   el,
@@ -27,8 +27,8 @@ import {
   setPinyinEnabled,
   subscribePinyinChange,
   triggerPopAnimation,
-} from "./utils.js?v=f875a54271";
-import { mountWrongBookView } from "./wrong_book_view.js?v=f875a54271";
+} from "./utils.js?v=1e7defd88d";
+import { mountWrongBookView } from "./wrong_book_view.js?v=1e7defd88d";
 
 const DIFFICULTY_OPTIONS = [
   { value: "basic", label: "基础巩固", desc: "紧扣课本基础" },
@@ -47,6 +47,7 @@ const COUNT_OPTIONS = [5, 10, 15, 20];
 
 const appState = {
   view: "home",
+  homeTab: "quiz",
   metaVersion: 0,
   meta: {
     grades: [1, 2, 3, 4, 5, 6],
@@ -57,13 +58,7 @@ const appState = {
     today_correct: 0,
     unmastered_wrong_count: 0,
   },
-  config: {
-    grade: 3,
-    subject: "all",
-    difficulty: "mixed",
-    olympiad_ratio: 0.2,
-    count: 10,
-  },
+  config: loadSavedQuizConfig(),
   activeQuizCleanup: null,
   activeViewToken: 0,
 };
@@ -160,6 +155,9 @@ function navigateTo(view, options = {}) {
   updateNavActive(PLAYGROUND_HOME_ROUTES.has(view) ? "home" : view);
 
   if (view === "home") {
+    if (options.homeTab === "quiz" || options.homeTab === "playground") {
+      appState.homeTab = options.homeTab;
+    }
     const homeView = renderHomeView();
     refreshMeta().then(() => {
       if (appState.view === "home" && appState.activeViewToken === viewToken) {
@@ -168,41 +166,41 @@ function navigateTo(view, options = {}) {
     });
   } else if (view === "game-24") {
     appState.activeQuizCleanup = mountTwentyFourView(mainContainer, {
-      onBackHome: () => navigateTo("home"),
+      onBackHome: () => navigateTo("home", { homeTab: "playground" }),
     });
   } else if (view === "game-chicken-rabbit") {
     appState.activeQuizCleanup = mountChickenRabbitView(mainContainer, {
-      onBackHome: () => navigateTo("home"),
+      onBackHome: () => navigateTo("home", { homeTab: "playground" }),
     });
   } else if (view === "game-clock") {
     appState.activeQuizCleanup = mountClockLabView(mainContainer, {
-      onBackHome: () => navigateTo("home"),
+      onBackHome: () => navigateTo("home", { homeTab: "playground" }),
     });
   } else if (view === "game-tree") {
     appState.activeQuizCleanup = mountTreeLineView(mainContainer, {
-      onBackHome: () => navigateTo("home"),
+      onBackHome: () => navigateTo("home", { homeTab: "playground" }),
     });
   } else if (view === "game-geo") {
     appState.activeQuizCleanup = mountGeometryPuzzleView(mainContainer, {
-      onBackHome: () => navigateTo("home"),
+      onBackHome: () => navigateTo("home", { homeTab: "playground" }),
     });
   } else if (view === "game-relay") {
     appState.activeQuizCleanup = mountWordRelayView(mainContainer, {
-      onBackHome: () => navigateTo("home"),
+      onBackHome: () => navigateTo("home", { homeTab: "playground" }),
     });
   } else if (view === "game-pk") {
     appState.activeQuizCleanup = mountPkBattleView(mainContainer, {
-      onBackHome: () => navigateTo("home"),
+      onBackHome: () => navigateTo("home", { homeTab: "playground" }),
     });
   } else if (view === "game-hanzi") {
     appState.activeQuizCleanup = mountHanziCardsView(mainContainer, {
-      onBackHome: () => navigateTo("home"),
+      onBackHome: () => navigateTo("home", { homeTab: "playground" }),
     });
   } else if (view === "pet-shop") {
     const pgStats = loadPlaygroundStats();
     appState.activeQuizCleanup = mountPetShopView(mainContainer, {
       totalStars: Number(appState.meta.total_stars || 0) + Number(pgStats.bonusStars || 0),
-      onBackHome: () => navigateTo("home"),
+      onBackHome: () => navigateTo("home", { homeTab: "playground" }),
     });
   } else if (view === "paper") {
     appState.activeQuizCleanup = mountPaperView(mainContainer, appState, options);
@@ -216,7 +214,9 @@ function navigateTo(view, options = {}) {
     });
     refreshMeta();
   } else if (view === "stats") {
-    mountStatsView(mainContainer);
+    mountStatsView(mainContainer, {
+      onStartRetrySession: (session) => startQuizSession(session),
+    });
     refreshMeta();
   }
 }
@@ -394,6 +394,7 @@ function renderHomeView() {
         text: `${g} 年级`,
         onclick: () => {
           appState.config.grade = g;
+          saveQuizConfig(appState.config);
           renderSelectorChips();
         },
       });
@@ -409,6 +410,7 @@ function renderHomeView() {
         text: `${getSubjectIcon(subj)} ${getSubjectLabel(subj)}`,
         onclick: () => {
           appState.config.subject = subj;
+          saveQuizConfig(appState.config);
           renderSelectorChips();
         },
       });
@@ -425,6 +427,7 @@ function renderHomeView() {
             : "select-chip select-chip-col",
         onclick: () => {
           appState.config.difficulty = d.value;
+          saveQuizConfig(appState.config);
           renderSelectorChips();
         },
       }, [
@@ -447,6 +450,7 @@ function renderHomeView() {
         text: opt.label,
         onclick: () => {
           appState.config.olympiad_ratio = opt.value;
+          saveQuizConfig(appState.config);
           renderSelectorChips();
         },
       });
@@ -474,6 +478,7 @@ function renderHomeView() {
         text: `${cnt} 题`,
         onclick: () => {
           appState.config.count = cnt;
+          saveQuizConfig(appState.config);
           renderSelectorChips();
         },
       });
@@ -576,7 +581,52 @@ function renderHomeView() {
     ),
   );
 
-  mainContainer.appendChild(el("div", { className: "home-layout" }, [heroCard, playgroundStrip, configCard]));
+  const quizTabBtn = el("button", {
+    type: "button",
+    className: "home-mode-tab",
+    "data-home-tab": "quiz",
+    text: "📚 智能刷题",
+  });
+  const playgroundTabBtn = el("button", {
+    type: "button",
+    className: "home-mode-tab",
+    "data-home-tab": "playground",
+    text: `🎮 趣味游乐场 (${playgroundTiles.length})`,
+  });
+  const homeTabsBar = el("div", { className: "home-mode-tabs", role: "tablist", "aria-label": "首页功能切换" }, [
+    quizTabBtn,
+    playgroundTabBtn,
+  ]);
+
+  function applyHomeTab(tabKey) {
+    appState.homeTab = tabKey === "playground" ? "playground" : "quiz";
+    const isQuiz = appState.homeTab === "quiz";
+    quizTabBtn.classList.toggle("is-active", isQuiz);
+    quizTabBtn.setAttribute("aria-selected", isQuiz ? "true" : "false");
+    playgroundTabBtn.classList.toggle("is-active", !isQuiz);
+    playgroundTabBtn.setAttribute("aria-selected", !isQuiz ? "true" : "false");
+    configCard.classList.toggle("is-hidden", !isQuiz);
+    playgroundStrip.classList.toggle("is-hidden", isQuiz);
+  }
+
+  quizTabBtn.addEventListener("click", () => {
+    if (appState.homeTab !== "quiz") {
+      playToggleSound(true);
+      applyHomeTab("quiz");
+    }
+  });
+  playgroundTabBtn.addEventListener("click", () => {
+    if (appState.homeTab !== "playground") {
+      playToggleSound(true);
+      applyHomeTab("playground");
+    }
+  });
+
+  applyHomeTab(appState.homeTab);
+
+  mainContainer.appendChild(
+    el("div", { className: "home-layout" }, [heroCard, homeTabsBar, configCard, playgroundStrip]),
+  );
 
   return {
     refreshMetaDisplay() {
@@ -624,7 +674,7 @@ function init() {
     btn.addEventListener("click", () => {
       const target = btn.dataset.navView;
       if (target) {
-        navigateTo(target);
+        navigateTo(target, target === "home" ? { homeTab: "quiz" } : {});
       }
     });
   }

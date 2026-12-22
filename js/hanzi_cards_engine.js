@@ -243,3 +243,114 @@ export const DICTATION_WORDS = Object.freeze([
   { gradeGroup: "5-6", lang: "en", word: "exercise", pinyin: "/ˈeksərsaɪz/", hint: "跑步跳绳做练习（锻炼/练习）" },
   { gradeGroup: "5-6", lang: "en", word: "important", pinyin: "/ɪmˈpɔːrtnt/", hint: "非常关键有分量的（重要的）" },
 ]);
+
+const ENGLISH_EXTRA_LETTERS = ["e", "a", "r", "t", "i", "o", "n", "s", "l", "u", "d", "c", "m"];
+
+function shuffleWithRng(list, rng = Math.random) {
+  const arr = list.slice();
+  for (let i = arr.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(rng() * (i + 1));
+    const tmp = arr[i];
+    arr[i] = arr[j];
+    arr[j] = tmp;
+  }
+  return arr;
+}
+
+export function buildEnglishTilePuzzle(word, rng = Math.random) {
+  const target = String(word || "").trim().toLowerCase();
+  const letters = target.split("");
+  const targetSet = new Set(letters);
+  const distractors = [];
+  const rotated = shuffleWithRng(ENGLISH_EXTRA_LETTERS, rng);
+  for (const ch of rotated) {
+    if (!targetSet.has(ch) && !distractors.includes(ch)) {
+      distractors.push(ch);
+      if (distractors.length >= 2) break;
+    }
+  }
+  while (distractors.length < 2) {
+    const fallback = rotated[distractors.length % rotated.length] || "x";
+    distractors.push(fallback);
+  }
+  const combined = shuffleWithRng([...letters, ...distractors], rng);
+  return {
+    target,
+    length: letters.length,
+    tiles: combined.map((ch, idx) => ({ id: idx, ch })),
+  };
+}
+
+export const CONFUSABLE_CHAR_CHOICES = Object.freeze({
+  春: ["看", "香", "青"],
+  天: ["大", "夫", "太"],
+  认: ["让", "人", "以"],
+  真: ["直", "具", "值"],
+  已: ["己", "巴", "以"],
+  经: ["轻", "青", "净"],
+  晴: ["睛", "情", "清"],
+  眼: ["银", "很", "跟"],
+  睛: ["晴", "精", "清"],
+  快: ["块", "决", "欢"],
+  乐: ["东", "牙", "车"],
+  观: ["现", "欢", "见"],
+  察: ["查", "茶", "家"],
+  继: ["断", "记", "计"],
+  续: ["读", "卖", "许"],
+  茂: ["花", "草", "成"],
+  盛: ["成", "胜", "城"],
+  骄: ["桥", "高", "娇"],
+  傲: ["奥", "好", "笑"],
+  安: ["按", "字", "家"],
+  静: ["净", "青", "清"],
+  温: ["湿", "渴", "清"],
+  暖: ["缓", "爱", "热"],
+  珍: ["真", "诊", "珠"],
+  惜: ["借", "错", "昔"],
+  鼓: ["故", "喜", "苦"],
+  励: ["历", "力", "丽"],
+  谨: ["紧", "仅", "尽"],
+  慎: ["真", "顺", "信"],
+  和: ["合", "禾", "知"],
+  谐: ["皆", "写", "协"],
+  谦: ["歉", "廉", "兼"],
+  虚: ["虑", "虎", "处"],
+  智: ["知", "志", "至"],
+  慧: ["惠", "会", "思"],
+});
+
+const FALLBACK_ZH_POOL = ["人", "大", "天", "心", "明", "和", "好", "见", "新", "清"];
+
+export function buildChinesePickPuzzle(wordItem, rng = Math.random) {
+  const target = String(wordItem?.word || "").trim();
+  const chars = Array.from(target);
+  const syllables = String(wordItem?.pinyin || "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+
+  const slots = chars.map((ch, index) => {
+    const candidates = [
+      ...(CONFUSABLE_CHAR_CHOICES[ch] || []),
+      ...FALLBACK_ZH_POOL,
+    ];
+    const distractors = [];
+    for (const cand of candidates) {
+      if (cand !== ch && !distractors.includes(cand)) {
+        distractors.push(cand);
+        if (distractors.length >= 3) break;
+      }
+    }
+    return {
+      index,
+      answer: ch,
+      pinyin: syllables[index] || "",
+      choices: shuffleWithRng([ch, ...distractors], rng),
+    };
+  });
+
+  return {
+    target,
+    slots,
+  };
+}

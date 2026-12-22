@@ -1,22 +1,26 @@
 import {
   playCorrectSound,
+  playTapSound,
   playToggleSound,
+  playWrongSound,
   showFloatingStar,
-} from "./feedback.js?v=f875a54271";
+} from "./feedback.js?v=1e7defd88d";
 import {
   DICTATION_WORDS,
   HANZI_CONFUSABLES,
   HANZI_POLYPHONES,
   HANZI_STROKE_CARDS,
-} from "./hanzi_cards_engine.js?v=f875a54271";
+  buildChinesePickPuzzle,
+  buildEnglishTilePuzzle,
+} from "./hanzi_cards_engine.js?v=1e7defd88d";
 import {
   buildPlaygroundHeader,
   createRubyBinder,
   loadPlaygroundStats,
   toggleReviewWord,
-} from "./playground_shared.js?v=f875a54271";
-import { isSpeechSupported, speakText } from "./tts_helper.js?v=f875a54271";
-import { clearChildren, el } from "./utils.js?v=f875a54271";
+} from "./playground_shared.js?v=1e7defd88d";
+import { isSpeechSupported, speakText } from "./tts_helper.js?v=1e7defd88d";
+import { clearChildren, el } from "./utils.js?v=1e7defd88d";
 
 const TABS = [
   { key: "poly", label: "🔊 多音字宝库" },
@@ -31,10 +35,16 @@ export function mountHanziCardsView(container, { onBackHome } = {}) {
   let activeTab = "poly";
   let dictLangFilter = "all";
   let dictGradeFilter = "all";
+  let dictInputMode = "interactive";
   let onlyReview = false;
   let dictIdx = 0;
   let dictRevealed = false;
   let dictCountDone = 0;
+  let dictPuzzleCacheKey = "";
+  let dictPuzzle = null;
+  let dictEnPickedIds = [];
+  let dictZhPicked = [];
+  let dictScreenResult = "idle"; // "idle" | "correct" | "wrong"
 
   const root = el("div", { className: "playground-layout hanzi-layout" });
   const ruby = createRubyBinder(root);
@@ -234,6 +244,31 @@ export function mountHanziCardsView(container, { onBackHome } = {}) {
 
     const current = pool[dictIdx % pool.length];
     const inReview = reviewSet.has(current.word);
+    const cacheKey = `${current.lang}:${current.word}:${dictIdx % pool.length}`;
+    if (dictPuzzleCacheKey !== cacheKey || !dictPuzzle) {
+      dictPuzzleCacheKey = cacheKey;
+      dictPuzzle =
+        current.lang === "en"
+          ? buildEnglishTilePuzzle(current.word)
+          : buildChinesePickPuzzle(current);
+      dictEnPickedIds = [];
+      dictZhPicked = new Array(Array.from(current.word).length).fill("");
+      dictScreenResult = "idle";
+    }
+
+    function resetCurrentScreenAttempt() {
+      dictEnPickedIds = [];
+      dictZhPicked = new Array(Array.from(current.word).length).fill("");
+      dictScreenResult = "idle";
+    }
+
+    function goToNextDictWord() {
+      dictIdx = (dictIdx + 1) % pool.length;
+      dictRevealed = false;
+      dictPuzzleCacheKey = "";
+      dictPuzzle = null;
+      dictScreenResult = "idle";
+    }
 
     const card = el("div", { className: "dictation-box" });
     card.appendChild(
@@ -243,74 +278,288 @@ export function mountHanziCardsView(container, { onBackHome } = {}) {
       ]),
     );
 
+    card.appendChild(
+      el("div", { className: "dictation-mode-row" }, [
+        el("button", {
+          type: "button",
+          className: dictInputMode === "interactive" ? "select-chip is-selected" : "select-chip",
+          text: "📱 屏幕拼写闯关",
+          onclick: () => {
+            dictInputMode = "interactive";
+            playToggleSound(true);
+            renderStage();
+          },
+        }),
+        el("button", {
+          type: "button",
+          className: dictInputMode === "paper" ? "select-chip is-selected" : "select-chip",
+          text: "📝 纸笔听写",
+          onclick: () => {
+            dictInputMode = "paper";
+            playToggleSound(false);
+            renderStage();
+          },
+        }),
+      ]),
+    );
+
     const hintP = el("p", { className: "cr-story-text" });
     ruby.bind(hintP, `💡 提示词义：${current.hint}`);
     card.appendChild(hintP);
 
-    if (dictRevealed) {
-      card.appendChild(
-        el("div", { className: "dictation-reveal-word" }, [
-          el("span", { className: "dictation-word-main", text: current.word }),
-          el("span", { className: "pill cr-rule-pill", text: current.pinyin }),
-        ]),
-      );
+    if (dictInputMode === "paper") {
+      if (dictRevealed) {
+        card.appendChild(
+          el("div", { className: "dictation-reveal-word" }, [
+            el("span", { className: "dictation-word-main", text: current.word }),
+            el("span", { className: "pill cr-rule-pill", text: current.pinyin }),
+          ]),
+        );
+      } else {
+        card.appendChild(
+          el("div", { className: "dictation-masked", text: "🎧 请拿起小本子听声音写一写，写好点下方核对！" }),
+        );
+      }
+
+      const actions = el("div", { className: "tf-actions-bar" }, [
+        el("button", {
+          type: "button",
+          className: "btn btn-primary",
+          text: "🔊 报听写（慢速朗读）",
+          onclick: () => {
+            speakText(current.word, { lang: current.lang === "en" ? "en-US" : "zh-CN", rate: 0.78 });
+          },
+        }),
+        el("button", {
+          type: "button",
+          className: "btn btn-secondary",
+          text: dictRevealed ? "✅ 写对啦，下一个 →" : "👀 翻开核对答案",
+          onclick: () => {
+            if (!dictRevealed) {
+              dictRevealed = true;
+              playToggleSound(true);
+              renderStage();
+            } else {
+              dictCountDone += 1;
+              goToNextDictWord();
+              playCorrectSound();
+              showFloatingStar("✅ 记牢啦！", card);
+              renderStage();
+            }
+          },
+        }),
+        el("button", {
+          type: "button",
+          className: inReview ? "btn btn-secondary" : "btn btn-ghost",
+          text: inReview ? "🔖 已在易错词本（点击移出）" : "📌 记入易错词本",
+          onclick: () => {
+            toggleReviewWord(current.word);
+            playToggleSound(!inReview);
+            renderStage();
+          },
+        }),
+        el("button", {
+          type: "button",
+          className: "btn btn-ghost",
+          text: "⏭️ 跳过这个",
+          onclick: () => {
+            goToNextDictWord();
+            renderStage();
+          },
+        }),
+      ]);
+      card.appendChild(actions);
     } else {
-      card.appendChild(
-        el("div", { className: "dictation-masked", text: "🎧 请拿起小本子听声音写一写，写好点下方核对！" }),
-      );
+      const interactiveArea = el("div", { className: "dictation-interactive-wrap" });
+
+      if (current.lang === "en") {
+        const pickedSet = new Set(dictEnPickedIds);
+        const pickedLetters = dictEnPickedIds.map(
+          (id) => dictPuzzle.tiles.find((t) => t.id === id)?.ch || "",
+        );
+        const slotsRow = el("div", { className: "dictation-slots-row" });
+        for (let i = 0; i < dictPuzzle.length; i += 1) {
+          const ch = pickedLetters[i] || "";
+          slotsRow.appendChild(
+            el("button", {
+              type: "button",
+              className: ch ? "dictation-letter-slot is-filled" : "dictation-letter-slot",
+              disabled: !ch || dictScreenResult === "correct",
+              text: ch || "_",
+              onclick: () => {
+                if (dictScreenResult === "correct") return;
+                dictEnPickedIds = dictEnPickedIds.slice(0, i).concat(dictEnPickedIds.slice(i + 1));
+                dictScreenResult = "idle";
+                playTapSound();
+                renderStage();
+              },
+            }),
+          );
+        }
+
+        const tilesRow = el(
+          "div",
+          { className: "dictation-tiles-grid" },
+          dictPuzzle.tiles.map((tile) => {
+            const used = pickedSet.has(tile.id);
+            return el("button", {
+              type: "button",
+              className: used ? "dictation-tile-btn is-used" : "dictation-tile-btn",
+              disabled: used || dictEnPickedIds.length >= dictPuzzle.length || dictScreenResult === "correct",
+              text: tile.ch,
+              onclick: () => {
+                if (dictEnPickedIds.length >= dictPuzzle.length) return;
+                dictEnPickedIds = [...dictEnPickedIds, tile.id];
+                dictScreenResult = "idle";
+                playTapSound();
+                renderStage();
+              },
+            });
+          }),
+        );
+
+        interactiveArea.append(
+          el("p", { className: "muted-note", text: `🔊 听读音，按顺序点选 ${dictPuzzle.length} 个字母拼出单词（${current.pinyin}）：` }),
+          slotsRow,
+          tilesRow,
+        );
+      } else {
+        const zhGrid = el(
+          "div",
+          { className: "dictation-zh-slots" },
+          dictPuzzle.slots.map((slot, sIdx) =>
+            el("div", { className: "dictation-zh-slot-card" }, [
+              el("div", { className: "dictation-zh-slot-head" }, [
+                el("span", { className: "pill cr-rule-pill", text: `第 ${sIdx + 1} 字 · ${slot.pinyin}` }),
+                el("strong", {
+                  className: "dictation-zh-picked",
+                  text: dictZhPicked[sIdx] || "？",
+                }),
+              ]),
+              el(
+                "div",
+                { className: "dictation-zh-choices" },
+                slot.choices.map((ch) =>
+                  el("button", {
+                    type: "button",
+                    className: dictZhPicked[sIdx] === ch ? "select-chip is-selected" : "select-chip",
+                    disabled: dictScreenResult === "correct",
+                    text: ch,
+                    onclick: () => {
+                      dictZhPicked[sIdx] = ch;
+                      dictScreenResult = "idle";
+                      playTapSound();
+                      renderStage();
+                    },
+                  }),
+                ),
+              ),
+            ]),
+          ),
+        );
+        interactiveArea.append(
+          el("p", { className: "muted-note", text: "🔍 听一听读音，再为每个拼音选出正确汉字（小心形近字干扰哦）：" }),
+          zhGrid,
+        );
+      }
+
+      if (dictScreenResult === "correct") {
+        interactiveArea.appendChild(
+          el("div", { className: "feedback-box feedback-good" }, [
+            el("strong", { text: `🎉 拼写全对！${current.word}（${current.pinyin}）` }),
+          ]),
+        );
+      } else if (dictScreenResult === "wrong") {
+        interactiveArea.appendChild(
+          el("div", { className: "feedback-box feedback-warn" }, [
+            el("strong", { text: "💡 再检查一下字母或偏旁顺序哦！你可以点下面「🔊 报听写」再听一遍。" }),
+          ]),
+        );
+      }
+
+      const readyToCheck =
+        current.lang === "en"
+          ? dictEnPickedIds.length === dictPuzzle.length
+          : dictZhPicked.every((c) => Boolean(c));
+
+      const screenActions = el("div", { className: "tf-actions-bar" }, [
+        el("button", {
+          type: "button",
+          className: "btn btn-primary",
+          text: "🔊 报听写（慢速朗读）",
+          onclick: () => {
+            speakText(current.word, { lang: current.lang === "en" ? "en-US" : "zh-CN", rate: 0.78 });
+          },
+        }),
+        dictScreenResult === "correct"
+          ? el("button", {
+              type: "button",
+              className: "btn btn-secondary",
+              text: "➡️ 下一题",
+              onclick: () => {
+                goToNextDictWord();
+                playToggleSound(true);
+                renderStage();
+              },
+            })
+          : el("button", {
+              type: "button",
+              className: "btn btn-secondary",
+              disabled: !readyToCheck,
+              text: "✅ 提交检查",
+              onclick: () => {
+                const attempt =
+                  current.lang === "en"
+                    ? dictEnPickedIds
+                        .map((id) => dictPuzzle.tiles.find((t) => t.id === id)?.ch || "")
+                        .join("")
+                    : dictZhPicked.join("");
+                if (attempt.toLowerCase() === current.word.toLowerCase()) {
+                  dictScreenResult = "correct";
+                  dictCountDone += 1;
+                  playCorrectSound();
+                  showFloatingStar("⭐ 拼写满分！", card);
+                } else {
+                  dictScreenResult = "wrong";
+                  playWrongSound();
+                }
+                renderStage();
+              },
+            }),
+        el("button", {
+          type: "button",
+          className: "btn btn-ghost",
+          text: "🔄 清空重选",
+          onclick: () => {
+            resetCurrentScreenAttempt();
+            playTapSound();
+            renderStage();
+          },
+        }),
+        el("button", {
+          type: "button",
+          className: inReview ? "btn btn-secondary" : "btn btn-ghost",
+          text: inReview ? "🔖 已在易错词本" : "📌 记入易错词本",
+          onclick: () => {
+            toggleReviewWord(current.word);
+            playToggleSound(!inReview);
+            renderStage();
+          },
+        }),
+        el("button", {
+          type: "button",
+          className: "btn btn-ghost",
+          text: "⏭️ 跳过这个",
+          onclick: () => {
+            goToNextDictWord();
+            renderStage();
+          },
+        }),
+      ]);
+
+      card.append(interactiveArea, screenActions);
     }
 
-    const actions = el("div", { className: "tf-actions-bar" }, [
-      el("button", {
-        type: "button",
-        className: "btn btn-primary",
-        text: "🔊 报听写（慢速朗读）",
-        onclick: () => {
-          speakText(current.word, { lang: current.lang === "en" ? "en-US" : "zh-CN", rate: 0.78 });
-        },
-      }),
-      el("button", {
-        type: "button",
-        className: "btn btn-secondary",
-        text: dictRevealed ? "✅ 写对啦，下一个 →" : "👀 翻开核对答案",
-        onclick: () => {
-          if (!dictRevealed) {
-            dictRevealed = true;
-            playToggleSound(true);
-            renderStage();
-          } else {
-            dictCountDone += 1;
-            dictIdx = (dictIdx + 1) % pool.length;
-            dictRevealed = false;
-            playCorrectSound();
-            showFloatingStar("✅ 记牢啦！", card);
-            renderStage();
-          }
-        },
-      }),
-      el("button", {
-        type: "button",
-        className: inReview ? "btn btn-secondary" : "btn btn-ghost",
-        text: inReview ? "🔖 已在易错词本（点击移出）" : "📌 记入易错词本",
-        onclick: () => {
-          toggleReviewWord(current.word);
-          playToggleSound(!inReview);
-          renderStage();
-        },
-      }),
-      el("button", {
-        type: "button",
-        className: "btn btn-ghost",
-        text: "⏭️ 跳过这个",
-        onclick: () => {
-          dictIdx = (dictIdx + 1) % pool.length;
-          dictRevealed = false;
-          renderStage();
-        },
-      }),
-    ]);
-
-    card.appendChild(actions);
     stageCard.appendChild(card);
   }
 
