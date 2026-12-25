@@ -3,7 +3,7 @@ import {
   createRetrySession,
   deleteWrongQuestion,
   fetchWrongBook,
-} from "./api.js?v=4ebe904f70";
+} from "./api.js?v=2faded3e36";
 import {
   clearChildren,
   createClockFigure,
@@ -16,7 +16,7 @@ import {
   renderRubyContent,
   setBannerMessage,
   subscribePinyinChange,
-} from "./utils.js?v=4ebe904f70";
+} from "./utils.js?v=2faded3e36";
 
 /**
  * Mount the Wrong Book view with filters, clock preview, single/batch retry, and delete.

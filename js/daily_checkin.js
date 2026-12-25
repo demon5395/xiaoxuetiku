@@ -1,6 +1,6 @@
-import { computeCheckinStreak } from "./pet_shop_engine.js?v=4ebe904f70";
-import { getLocalDateKey, loadPlaygroundStats } from "./playground_shared.js?v=4ebe904f70";
-import { el } from "./utils.js?v=4ebe904f70";
+import { computeCheckinStreak } from "./pet_shop_engine.js?v=2faded3e36";
+import { getLocalDateKey, loadPlaygroundStats } from "./playground_shared.js?v=2faded3e36";
+import { el } from "./utils.js?v=2faded3e36";
 
 export function openDailyCheckinModal({ onStartQuickFive } = {}) {
   if (typeof document === "undefined") return () => {};

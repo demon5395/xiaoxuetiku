@@ -5,19 +5,19 @@ import {
   playToggleSound,
   playWrongSound,
   showFloatingStar,
-} from "./feedback.js?v=4ebe904f70";
+} from "./feedback.js?v=2faded3e36";
 import {
   buildPlaygroundHeader,
   createRubyBinder,
   loadPlaygroundStats,
   recordPlaygroundWin,
-} from "./playground_shared.js?v=4ebe904f70";
+} from "./playground_shared.js?v=2faded3e36";
 import {
   TREE_MODES,
   diagnoseTreeLineGuess,
   generateTreeLineCase,
-} from "./tree_line_engine.js?v=4ebe904f70";
-import { clearChildren, el, triggerPopAnimation } from "./utils.js?v=4ebe904f70";
+} from "./tree_line_engine.js?v=2faded3e36";
+import { clearChildren, el, triggerPopAnimation } from "./utils.js?v=2faded3e36";
 
 export function mountTreeLineView(container, { onBackHome } = {}) {
   clearChildren(container);

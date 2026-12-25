@@ -4199,6 +4199,36 @@ body.is-quiz-mode .top-navbar {
 .wp-gantt-block.is-purple { background: #c9b8ff; }
 .wp-gantt-block.is-purple-soft { background: #e0d6ff; }
 
+.wp-gantt-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-soft);
+}
+
+.wp-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.wp-legend-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.wp-legend-dot.is-sky { background: #a8d5ff; }
+.wp-legend-dot.is-mint { background: #9ae8cb; }
+.wp-legend-dot.is-coral { background: #ffb0a6; }
+.wp-legend-dot.is-gold { background: #ffe078; }
+.wp-legend-dot.is-purple { background: #c9b8ff; }
+.wp-legend-dot.is-purple-soft { background: #e0d6ff; }
+
 .wp-playhead {
   position: absolute;
   top: 0;

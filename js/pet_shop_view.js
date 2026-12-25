@@ -4,21 +4,21 @@ import {
   playToggleSound,
   playWrongSound,
   showFloatingStar,
-} from "./feedback.js?v=4ebe904f70";
-import { createMascotWidget } from "./mascot.js?v=4ebe904f70";
+} from "./feedback.js?v=2faded3e36";
+import { createMascotWidget } from "./mascot.js?v=2faded3e36";
 import {
   PET_SHOP_ITEMS,
   computeAvailableStars,
   purchaseShopItem,
   toggleEquipShopItem,
-} from "./pet_shop_engine.js?v=4ebe904f70";
+} from "./pet_shop_engine.js?v=2faded3e36";
 import {
   buildPlaygroundHeader,
   createRubyBinder,
   loadPlaygroundStats,
   updatePetShopState,
-} from "./playground_shared.js?v=4ebe904f70";
-import { clearChildren, el } from "./utils.js?v=4ebe904f70";
+} from "./playground_shared.js?v=2faded3e36";
+import { clearChildren, el } from "./utils.js?v=2faded3e36";
 
 export function mountPetShopView(container, { totalStars = 0, onBackHome } = {}) {
   clearChildren(container);

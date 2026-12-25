@@ -1,13 +1,13 @@
-import { fetchMeta, generateQuiz } from "./api.js?v=4ebe904f70";
-import { mountStaticEngineStatusBanner, scheduleStaticPrefetch } from "./pages_ui.js?v=4ebe904f70";
-import { isMuted, playToggleSound, toggleMute } from "./feedback.js?v=4ebe904f70";
-import { createMascotWidget } from "./mascot.js?v=4ebe904f70";
-import { mountPaperView } from "./paper_view.js?v=4ebe904f70";
-import { openDailyCheckinModal } from "./daily_checkin.js?v=4ebe904f70";
-import { computeAvailableStars, computeCheckinStreak } from "./pet_shop_engine.js?v=4ebe904f70";
-import { getLocalDateKey, loadPlaygroundStats, loadSavedQuizConfig, saveQuizConfig } from "./playground_shared.js?v=4ebe904f70";
-import { mountQuizView } from "./quiz_view.js?v=4ebe904f70";
-import { mountStatsView } from "./stats_view.js?v=4ebe904f70";
+import { fetchMeta, generateQuiz } from "./api.js?v=2faded3e36";
+import { mountStaticEngineStatusBanner, scheduleStaticPrefetch } from "./pages_ui.js?v=2faded3e36";
+import { isMuted, playToggleSound, toggleMute } from "./feedback.js?v=2faded3e36";
+import { createMascotWidget } from "./mascot.js?v=2faded3e36";
+import { mountPaperView } from "./paper_view.js?v=2faded3e36";
+import { openDailyCheckinModal } from "./daily_checkin.js?v=2faded3e36";
+import { computeAvailableStars, computeCheckinStreak } from "./pet_shop_engine.js?v=2faded3e36";
+import { getLocalDateKey, loadPlaygroundStats, loadSavedQuizConfig, saveQuizConfig } from "./playground_shared.js?v=2faded3e36";
+import { mountQuizView } from "./quiz_view.js?v=2faded3e36";
+import { mountStatsView } from "./stats_view.js?v=2faded3e36";
 import {
   GRADE_TERM_OPTIONS,
   clearChildren,
@@ -20,8 +20,8 @@ import {
   setPinyinEnabled,
   subscribePinyinChange,
   triggerPopAnimation,
-} from "./utils.js?v=4ebe904f70";
-import { mountWrongBookView } from "./wrong_book_view.js?v=4ebe904f70";
+} from "./utils.js?v=2faded3e36";
+import { mountWrongBookView } from "./wrong_book_view.js?v=2faded3e36";
 
 const DIFFICULTY_OPTIONS = [
   { value: "basic", label: "基础巩固", desc: "紧扣课本基础" },
@@ -128,17 +128,17 @@ async function refreshMeta() {
 }
 
 const PLAYGROUND_VIEW_LOADERS = {
-  "game-24": () => import("./twenty_four_view.js?v=4ebe904f70").then((m) => m.mountTwentyFourView),
-  "game-chicken-rabbit": () => import("./chicken_rabbit_view.js?v=4ebe904f70").then((m) => m.mountChickenRabbitView),
-  "game-clock": () => import("./clock_lab_view.js?v=4ebe904f70").then((m) => m.mountClockLabView),
-  "game-tree": () => import("./tree_line_view.js?v=4ebe904f70").then((m) => m.mountTreeLineView),
-  "game-geo": () => import("./geometry_puzzle_view.js?v=4ebe904f70").then((m) => m.mountGeometryPuzzleView),
-  "game-relay": () => import("./word_relay_view.js?v=4ebe904f70").then((m) => m.mountWordRelayView),
-  "game-pk": () => import("./pk_battle_view.js?v=4ebe904f70").then((m) => m.mountPkBattleView),
-  "game-hanzi": () => import("./hanzi_cards_view.js?v=4ebe904f70").then((m) => m.mountHanziCardsView),
-  "game-mul-div": () => import("./mul_div_view.js?v=4ebe904f70").then((m) => m.mountMulDivView),
-  "game-word-problems": () => import("./word_problems_view.js?v=4ebe904f70").then((m) => m.mountWordProblemsView),
-  "pet-shop": () => import("./pet_shop_view.js?v=4ebe904f70").then((m) => m.mountPetShopView),
+  "game-24": () => import("./twenty_four_view.js?v=2faded3e36").then((m) => m.mountTwentyFourView),
+  "game-chicken-rabbit": () => import("./chicken_rabbit_view.js?v=2faded3e36").then((m) => m.mountChickenRabbitView),
+  "game-clock": () => import("./clock_lab_view.js?v=2faded3e36").then((m) => m.mountClockLabView),
+  "game-tree": () => import("./tree_line_view.js?v=2faded3e36").then((m) => m.mountTreeLineView),
+  "game-geo": () => import("./geometry_puzzle_view.js?v=2faded3e36").then((m) => m.mountGeometryPuzzleView),
+  "game-relay": () => import("./word_relay_view.js?v=2faded3e36").then((m) => m.mountWordRelayView),
+  "game-pk": () => import("./pk_battle_view.js?v=2faded3e36").then((m) => m.mountPkBattleView),
+  "game-hanzi": () => import("./hanzi_cards_view.js?v=2faded3e36").then((m) => m.mountHanziCardsView),
+  "game-mul-div": () => import("./mul_div_view.js?v=2faded3e36").then((m) => m.mountMulDivView),
+  "game-word-problems": () => import("./word_problems_view.js?v=2faded3e36").then((m) => m.mountWordProblemsView),
+  "pet-shop": () => import("./pet_shop_view.js?v=2faded3e36").then((m) => m.mountPetShopView),
 };
 
 const PLAYGROUND_HOME_ROUTES = new Set([

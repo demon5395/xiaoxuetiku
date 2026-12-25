@@ -5,21 +5,21 @@ import {
   playToggleSound,
   playWrongSound,
   showFloatingStar,
-} from "./feedback.js?v=4ebe904f70";
+} from "./feedback.js?v=2faded3e36";
 import {
   buildPlaygroundHeader,
   createRubyBinder,
   loadPlaygroundStats,
   recordPlaygroundWin,
-} from "./playground_shared.js?v=4ebe904f70";
-import { speakText } from "./tts_helper.js?v=4ebe904f70";
-import { clearChildren, el, triggerPopAnimation } from "./utils.js?v=4ebe904f70";
+} from "./playground_shared.js?v=2faded3e36";
+import { speakText } from "./tts_helper.js?v=2faded3e36";
+import { clearChildren, el, triggerPopAnimation } from "./utils.js?v=2faded3e36";
 import {
   WORD_PROBLEM_TOPICS,
   checkWordProblemAnswer,
   computeWordProblemVisualState,
   generateWordProblemCase,
-} from "./word_problems_engine.js?v=4ebe904f70";
+} from "./word_problems_engine.js?v=2faded3e36";
 
 const TOPIC_LIST = Object.values(WORD_PROBLEM_TOPICS);
 
@@ -236,7 +236,14 @@ export function mountWordProblemsView(container, { onBackHome } = {}) {
 
     if (caseData.topicKey === "tea_making") {
       const total = p.totalTime;
-      const pct = (val) => `${Math.max(0, Math.round((val / total) * 100))}%`;
+      const pctNum = (val) => Math.max(0, Math.round((val / total) * 100));
+      const pct = (val) => `${pctNum(val)}%`;
+      const blockLabel = (name, val) => {
+        const w = pctNum(val);
+        if (w >= 26) return `${name} ${val}分`;
+        if (w >= 14) return `${val}分`;
+        return "";
+      };
       const playheadPct = `${Math.min(100, Math.round((vis.currentTime / total) * 100))}%`;
       return el("div", { className: "wp-diagram wp-gantt-wrap" }, [
         el("div", { className: "wp-gantt-meta" }, [
@@ -247,21 +254,29 @@ export function mountWordProblemsView(container, { onBackHome } = {}) {
           el("div", { className: "wp-gantt-row" }, [
             el("span", { className: "wp-gantt-name", text: "主线" }),
             el("div", { className: "wp-gantt-lane" }, [
-              el("div", { className: "wp-gantt-block is-sky", style: { left: "0%", width: pct(p.washKettle) }, text: `洗壶${p.washKettle}` }),
-              el("div", { className: "wp-gantt-block is-mint", style: { left: pct(p.washKettle), width: pct(p.fillWater) }, text: `接水${p.fillWater}` }),
-              el("div", { className: "wp-gantt-block is-coral", style: { left: pct(vis.boilStart), width: pct(p.boil) }, text: `烧水 ${p.boil} 分` }),
-              el("div", { className: "wp-gantt-block is-gold", style: { left: pct(vis.boilStart + p.midTime), width: pct(p.pourTea) }, text: `沏${p.pourTea}` }),
+              el("div", { className: "wp-gantt-block is-sky", style: { left: "0%", width: pct(p.washKettle) }, title: `洗壶 ${p.washKettle}分`, text: blockLabel("洗壶", p.washKettle) }),
+              el("div", { className: "wp-gantt-block is-mint", style: { left: pct(p.washKettle), width: pct(p.fillWater) }, title: `接水 ${p.fillWater}分`, text: blockLabel("接水", p.fillWater) }),
+              el("div", { className: "wp-gantt-block is-coral", style: { left: pct(vis.boilStart), width: pct(p.boil) }, title: `烧水 ${p.boil}分`, text: blockLabel("烧水", p.boil) }),
+              el("div", { className: "wp-gantt-block is-gold", style: { left: pct(vis.boilStart + p.midTime), width: pct(p.pourTea) }, title: `沏茶 ${p.pourTea}分`, text: blockLabel("沏茶", p.pourTea) }),
               el("div", { className: "wp-playhead", style: { left: playheadPct } }),
             ]),
           ]),
           el("div", { className: "wp-gantt-row" }, [
             el("span", { className: "wp-gantt-name", text: "并行" }),
             el("div", { className: "wp-gantt-lane" }, [
-              el("div", { className: "wp-gantt-block is-purple", style: { left: pct(vis.boilStart), width: pct(p.washCup) }, text: `洗杯${p.washCup}` }),
-              el("div", { className: "wp-gantt-block is-purple-soft", style: { left: pct(vis.boilStart + p.washCup), width: pct(p.getTea) }, text: `找茶${p.getTea}` }),
+              el("div", { className: "wp-gantt-block is-purple", style: { left: pct(vis.boilStart), width: pct(p.washCup) }, title: `洗杯 ${p.washCup}分`, text: blockLabel("洗杯", p.washCup) }),
+              el("div", { className: "wp-gantt-block is-purple-soft", style: { left: pct(vis.boilStart + p.washCup), width: pct(p.getTea) }, title: `找茶 ${p.getTea}分`, text: blockLabel("找茶", p.getTea) }),
               el("div", { className: "wp-playhead", style: { left: playheadPct } }),
             ]),
           ]),
+        ]),
+        el("div", { className: "wp-gantt-legend" }, [
+          el("span", { className: "wp-legend-item" }, [el("i", { className: "wp-legend-dot is-sky" }), `洗壶 ${p.washKettle}分`]),
+          el("span", { className: "wp-legend-item" }, [el("i", { className: "wp-legend-dot is-mint" }), `接水 ${p.fillWater}分`]),
+          el("span", { className: "wp-legend-item" }, [el("i", { className: "wp-legend-dot is-coral" }), `烧水 ${p.boil}分`]),
+          el("span", { className: "wp-legend-item" }, [el("i", { className: "wp-legend-dot is-purple" }), `洗杯 ${p.washCup}分`]),
+          el("span", { className: "wp-legend-item" }, [el("i", { className: "wp-legend-dot is-purple-soft" }), `找茶 ${p.getTea}分`]),
+          el("span", { className: "wp-legend-item" }, [el("i", { className: "wp-legend-dot is-gold" }), `沏茶 ${p.pourTea}分`]),
         ]),
       ]);
     }
@@ -510,7 +525,7 @@ export function mountWordProblemsView(container, { onBackHome } = {}) {
                 stats = recordPlaygroundWin("word-problems");
                 headerCtrl.setWinsText(`🏆 答对 ${stats.wordProblemWins || 0} 题`);
               }
-              showFloatingStar(e.currentTarget, "+1 ⭐");
+              showFloatingStar("⭐ +1 颗星星！", stageCard);
               launchCelebration(root);
             } else {
               playWrongSound();
