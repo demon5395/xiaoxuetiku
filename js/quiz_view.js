@@ -3,7 +3,7 @@ import {
   finishQuizSession,
   submitQuizAnswer,
   submitRetryAnswer,
-} from "./api.js?v=cf07de11a5";
+} from "./api.js?v=4ebe904f70";
 import {
   launchCelebration,
   playBadgeSound,
@@ -12,10 +12,10 @@ import {
   playToggleSound,
   playWrongSound,
   showFloatingStar,
-} from "./feedback.js?v=cf07de11a5";
-import { createMascotWidget } from "./mascot.js?v=cf07de11a5";
-import { recordDailyCheckin } from "./playground_shared.js?v=cf07de11a5";
-import { isSpeechSupported, speakText, stopSpeaking } from "./tts_helper.js?v=cf07de11a5";
+} from "./feedback.js?v=4ebe904f70";
+import { createMascotWidget } from "./mascot.js?v=4ebe904f70";
+import { recordDailyCheckin } from "./playground_shared.js?v=4ebe904f70";
+import { isSpeechSupported, speakText, stopSpeaking } from "./tts_helper.js?v=4ebe904f70";
 import {
   clearChildren,
   createClockFigure,
@@ -35,7 +35,7 @@ import {
   setPinyinEnabled,
   subscribePinyinChange,
   triggerPopAnimation,
-} from "./utils.js?v=cf07de11a5";
+} from "./utils.js?v=4ebe904f70";
 
 const OPTION_LETTERS = ["A", "B", "C", "D"];
 

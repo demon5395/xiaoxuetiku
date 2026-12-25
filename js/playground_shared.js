@@ -1,6 +1,6 @@
-import { computeCheckinStreak } from "./pet_shop_engine.js?v=cf07de11a5";
-import { annotatePinyinItems } from "./api.js?v=cf07de11a5";
-import { playToggleSound } from "./feedback.js?v=cf07de11a5";
+import { computeCheckinStreak } from "./pet_shop_engine.js?v=4ebe904f70";
+import { annotatePinyinItems } from "./api.js?v=4ebe904f70";
+import { playToggleSound } from "./feedback.js?v=4ebe904f70";
 import {
   clearChildren,
   el,
@@ -8,7 +8,7 @@ import {
   renderRubyContent,
   setPinyinEnabled,
   subscribePinyinChange,
-} from "./utils.js?v=cf07de11a5";
+} from "./utils.js?v=4ebe904f70";
 
 const PLAYGROUND_STORAGE_KEY = "primary_quiz_playground_stats_v1";
 export const QUIZ_CONFIG_STORAGE_KEY = "primary_quiz_last_config_v1";
@@ -137,6 +137,7 @@ export function loadPlaygroundStats() {
     relayWins: 0,
     pkMatches: 0,
     mulDivWins: 0,
+    wordProblemWins: 0,
     petShop: {
       spentStars: 0,
       unlockedItems: [],
@@ -164,6 +165,7 @@ export function loadPlaygroundStats() {
       relayWins: Number(parsed?.relayWins || 0),
       pkMatches: Number(parsed?.pkMatches || 0),
       mulDivWins: Number(parsed?.mulDivWins || 0),
+      wordProblemWins: Number(parsed?.wordProblemWins || 0),
       petShop: {
         spentStars: Number(parsed?.petShop?.spentStars || 0),
         unlockedItems: Array.isArray(parsed?.petShop?.unlockedItems) ? parsed.petShop.unlockedItems : [],
@@ -247,6 +249,7 @@ export function restorePlaygroundBackupState(rawPg) {
     relayWins: Math.max(0, Number(rawPg.relayWins ?? current.relayWins ?? 0)),
     pkMatches: Math.max(0, Number(rawPg.pkMatches ?? current.pkMatches ?? 0)),
     mulDivWins: Math.max(0, Number(rawPg.mulDivWins ?? current.mulDivWins ?? 0)),
+    wordProblemWins: Math.max(0, Number(rawPg.wordProblemWins ?? current.wordProblemWins ?? 0)),
     petShop: {
       spentStars: Math.max(0, Number(rawPg.petShop?.spentStars ?? current.petShop.spentStars ?? 0)),
       unlockedItems: Array.isArray(rawPg.petShop?.unlockedItems)
@@ -290,7 +293,8 @@ export function computePlaygroundMedals(pgStats = loadPlaygroundStats(), todayKe
     Number(pgStats.geoWins || 0) +
     Number(pgStats.relayWins || 0) +
     Number(pgStats.pkMatches || 0) +
-    Number(pgStats.mulDivWins || 0);
+    Number(pgStats.mulDivWins || 0) +
+    Number(pgStats.wordProblemWins || 0);
   return [
     {
       key: "pg_24_master",
@@ -312,6 +316,13 @@ export function computePlaygroundMedals(pgStats = loadPlaygroundStats(), todayKe
       name: "口诀小达人",
       desc: "在「乘除法小课堂」累计过关 3 题",
       unlocked: Number(pgStats.mulDivWins || 0) >= 3,
+    },
+    {
+      key: "pg_wp_master",
+      icon: "🎪",
+      name: "母题小博士",
+      desc: "在「十大母题」累计答对 3 题",
+      unlocked: Number(pgStats.wordProblemWins || 0) >= 3,
     },
     {
       key: "pg_checkin_3",
@@ -351,6 +362,8 @@ export function recordPlaygroundWin(gameKey) {
     stats.pkMatches += 1;
   } else if (gameKey === "mul-div") {
     stats.mulDivWins += 1;
+  } else if (gameKey === "word-problems") {
+    stats.wordProblemWins += 1;
   }
   return savePlaygroundStats(stats);
 }
