@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#1D8FE1" />
+  <title>数学口算大逃亡</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./assets/icon-192.png" />
+  <link rel="preload" as="image" href="./assets/cover-bg.webp" />
+  <link rel="preload" as="image" href="./assets/bg-panorama.webp" />
+  <link rel="preload" as="image" href="./assets/hero-sprite.webp" />
+  <link rel="preload" as="image" href="./assets/monster-sprite.webp" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Ambient blurred backdrop for desktop showcase so 9:16 stage shines -->
+  <div class="ambient-backdrop" aria-hidden="true"></div>
+
+  <main id="game-stage" class="game-stage" aria-label="数学口算大逃亡">
+    <!-- Live 60fps Illustrated Game Canvas (visible on gameplay & subtle behind result) -->
+    <canvas id="world-canvas" class="world-canvas" aria-hidden="true"></canvas>
+
+    <!-- Ripple layer for same-frame touch feedback -->
+    <div id="ripple-layer" class="ripple-layer" aria-hidden="true"></div>
+
+    <!-- ============ 1. COVER SCREEN (9:16 App Store Style) ============ -->
+    <section id="screen-cover" class="screen screen-cover" aria-label="游戏封面">
+      <div class="cover-scrim-top" aria-hidden="true"></div>
+      <div class="cover-scrim-bottom" aria-hidden="true"></div>
+
+      <header class="cover-header">
+        <div class="cover-badge">✨ 极速心算 · 竖屏大逃亡</div>
+        <h1 class="cover-title">
+          <span class="title-line-top">数学口算</span>
+          <span class="title-line-main">大逃亡</span>
+        </h1>
+        <div id="cover-best-text" class="cover-best-pill hidden">最佳 0 分 · 0m</div>
+      </header>
+
+      <footer class="cover-footer">
+        <div class="rule-strip" aria-label="一句话规则">
+          <span class="rule-chip">⚡ 答对加速</span>
+          <span class="rule-dot">·</span>
+          <span class="rule-chip">👾 答错被追</span>
+          <span class="rule-dot">·</span>
+          <span class="rule-chip">🏁 冲出1000m</span>
+        </div>
+
+        <div id="cover-mode-group" class="mode-group" role="group" aria-label="选择难度">
+          <button type="button" class="mode-pill" data-mode="easy">轻快</button>
+          <button type="button" class="mode-pill active" data-mode="normal">标准</button>
+          <button type="button" class="mode-pill" data-mode="hard">挑战</button>
+        </div>
+
+        <button id="btn-start" type="button" class="cta-btn">
+          <span class="cta-shine" aria-hidden="true"></span>
+          <span class="cta-label">立即开跑</span>
+          <span class="cta-sub">单手拇指 · 30–90 秒一局</span>
+        </button>
+      </footer>
+    </section>
+
+    <!-- ============ 2. GAMEPLAY SCREEN ============ -->
+    <section id="screen-play" class="screen screen-play hidden" aria-label="游戏进行中">
+      <!-- Top Playfield Area (transparent over world-canvas) -->
+      <div class="play-world-hud">
+        <div class="hud-top-row">
+          <div class="hud-progress-wrap">
+            <div class="hud-progress-meta">
+              <span class="hud-dist-label">🏁 <strong id="hud-distance">0m</strong> / 1000m</span>
+              <span id="hud-timer" class="hud-timer-pill">90s</span>
+            </div>
+            <div class="hud-progress-track">
+              <div id="hud-progress-fill" class="hud-progress-fill"></div>
+              <span id="hud-runner-pin" class="hud-runner-pin" aria-hidden="true">🏃</span>
+              <span class="hud-goal-pin" aria-hidden="true">🚪</span>
+            </div>
+          </div>
+
+          <div class="hud-controls" role="toolbar" aria-label="常用控制">
+            <button id="btn-pause" type="button" class="ctl-btn" aria-label="暂停" title="暂停">
+              <span class="ctl-icon">⏸</span>
+            </button>
+            <button id="btn-mute" type="button" class="ctl-btn" aria-label="静音" title="静音">
+              <span class="ctl-icon">🔊</span>
+            </button>
+            <button id="btn-restart" type="button" class="ctl-btn" aria-label="重开" title="重开">
+              <span class="ctl-icon">↻</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="hud-stats-row">
+          <div class="stat-pill speed-pill">⚡ <span id="hud-speed">15.0 m/s</span></div>
+          <div id="hud-gap-pill" class="stat-pill gap-pill">👾 距你 <span id="hud-gap">42m</span></div>
+          <div id="hud-combo-badge" class="combo-pill hidden">🔥 x2</div>
+        </div>
+
+        <!-- Snappy Start Countdown -->
+        <div id="countdown-badge" class="countdown-badge hidden" aria-live="polite">3</div>
+      </div>
+
+      <!-- Bottom Thumb Zone Deck (glossy tactile card) -->
+      <div class="thumb-deck">
+        <div id="question-card" class="question-card">
+          <div class="question-meta">
+            <span id="question-tag" class="question-tag" data-tier="1">热身冲刺</span>
+            <span id="hud-source-badge" class="source-chip">本地瞬时题库</span>
+          </div>
+          <div id="question-expr" class="question-expr" aria-live="polite">7 + 8 = ?</div>
+          <div class="question-heat-track" aria-hidden="true">
+            <div id="question-heat-fill" class="question-heat-fill"></div>
+          </div>
+        </div>
+
+        <div id="answer-grid" class="answer-grid" role="group" aria-label="选择答案">
+          <button type="button" class="ans-btn ans-a" data-idx="0"><span class="ans-num">12</span></button>
+          <button type="button" class="ans-btn ans-b" data-idx="1"><span class="ans-num">15</span></button>
+          <button type="button" class="ans-btn ans-c" data-idx="2"><span class="ans-num">14</span></button>
+          <button type="button" class="ans-btn ans-d" data-idx="3"><span class="ans-num">16</span></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 3. PAUSE OVERLAY ============ -->
+    <div id="overlay-pause" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-label="游戏已暂停">
+      <div class="sheet-card pause-card">
+        <div class="sheet-icon">⏸️</div>
+        <h2 class="sheet-title">已暂停</h2>
+        <p id="pause-subtitle" class="sheet-sub">喘口气，怪兽也被按住啦</p>
+
+        <div class="platform-box">
+          <div class="platform-title">题库运行模式（演示切换）</div>
+          <div id="platform-switch" class="platform-switch" role="group" aria-label="切换题库来源">
+            <button type="button" class="plat-btn active" data-platform="h5">H5自动</button>
+            <button type="button" class="plat-btn" data-platform="wechat">微信AI云</button>
+            <button type="button" class="plat-btn" data-platform="douyin">抖音预生成</button>
+          </div>
+          <div id="runtime-info" class="runtime-info">当前来源：本地瞬时题库</div>
+        </div>
+
+        <div class="sheet-actions">
+          <button id="btn-resume" type="button" class="btn-primary">继续狂奔</button>
+          <div class="sheet-actions-row">
+            <button id="btn-pause-restart" type="button" class="btn-secondary">重新开跑</button>
+            <button id="btn-back-cover" type="button" class="btn-ghost">返回封面</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ 4. RESULT SCREEN ============ -->
+    <section id="screen-result" class="screen screen-result hidden" aria-label="本局结算">
+      <div class="result-scroll">
+        <div class="result-hero">
+          <div id="result-hero-icon" class="result-hero-icon">🏆</div>
+          <h2 id="result-heading" class="result-heading">逃出生天！</h2>
+          <p id="result-sub" class="result-sub">成功甩开怪兽冲出传送门</p>
+        </div>
+
+        <div class="result-card">
+          <div class="result-title-band">
+            <span id="result-title-badge" class="title-badge">⚡</span>
+            <div class="title-meta">
+              <div id="result-title-name" class="title-name">遗迹闪电侠</div>
+              <div id="result-title-desc" class="title-desc">大脑转速突破音障！</div>
+            </div>
+            <span id="result-new-best" class="new-best-tag hidden">新纪录</span>
+          </div>
+
+          <div class="result-score-wrap">
+            <div class="result-score-label">逃亡积分</div>
+            <div id="result-score" class="result-score">1860</div>
+          </div>
+
+          <div class="result-stats-grid">
+            <div class="rstat">
+              <span class="rstat-label">逃亡距离</span>
+              <strong id="result-distance" class="rstat-val sky">1000m</strong>
+            </div>
+            <div class="rstat">
+              <span class="rstat-label">正确率</span>
+              <strong id="result-accuracy" class="rstat-val emerald">92%</strong>
+            </div>
+            <div class="rstat">
+              <span class="rstat-label">最高连击</span>
+              <strong id="result-max-combo" class="rstat-val amber">8 连击</strong>
+            </div>
+            <div class="rstat">
+              <span class="rstat-label">用时</span>
+              <strong id="result-time" class="rstat-val violet">42.3s</strong>
+            </div>
+          </div>
+
+          <div class="share-copy-card">
+            <div class="share-copy-head">
+              <span>转发文案</span>
+              <button id="btn-swap-share" type="button" class="mini-link-btn">换一句</button>
+            </div>
+            <p id="share-copy-text" class="share-copy-text"></p>
+            <button id="btn-copy-share" type="button" class="btn-copy">一键复制文案</button>
+          </div>
+        </div>
+
+        <div class="result-actions">
+          <button id="btn-play-again" type="button" class="cta-btn cta-compact">
+            <span class="cta-shine" aria-hidden="true"></span>
+            <span class="cta-label">再来一局</span>
+          </button>
+          <div class="result-actions-row">
+            <button id="btn-poster" type="button" class="btn-poster">生成 9:16 战绩海报</button>
+            <button id="btn-result-cover" type="button" class="btn-cover-return">封面</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 5. SHARE POSTER MODAL ============ -->
+    <div id="modal-poster" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-label="结算海报预览">
+      <div class="poster-sheet">
+        <div class="poster-head">
+          <span>战绩海报（9:16 可保存）</span>
+          <button id="btn-close-poster" type="button" class="ctl-btn small" aria-label="关闭">✕</button>
+        </div>
+        <div class="poster-frame">
+          <img id="poster-preview-img" class="poster-preview-img" alt="数学口算大逃亡 结算海报" />
+        </div>
+        <div class="poster-actions">
+          <button id="btn-download-poster" type="button" class="btn-primary">保存海报图片</button>
+          <p class="poster-tip">微信 / 抖音内可长按上方海报直接保存或转发好友</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Floating toast notification -->
+    <div id="toast-tip" class="toast-tip" role="status" aria-live="polite"></div>
+  </main>
+
+  <script src="./js/douyin-pool.js"></script>
+  <script src="./js/math-engine.js"></script>
+  <script src="./js/platform-adapter.js"></script>
+  <script src="./js/audio.js"></script>
+  <script src="./js/renderer.js"></script>
+  <script src="./js/poster.js"></script>
+  <script src="./js/game.js"></script>
+</body>
+</html>

@@ -5,14 +5,14 @@ import {
   playToggleSound,
   playWrongSound,
   showFloatingStar,
-} from "./feedback.js?v=2faded3e36";
-import { generatePkRounds } from "./pk_battle_engine.js?v=2faded3e36";
+} from "./feedback.js?v=135ac3ee6a";
+import { generatePkRounds } from "./pk_battle_engine.js?v=135ac3ee6a";
 import {
   buildPlaygroundHeader,
   loadPlaygroundStats,
   recordPlaygroundWin,
-} from "./playground_shared.js?v=2faded3e36";
-import { clearChildren, el } from "./utils.js?v=2faded3e36";
+} from "./playground_shared.js?v=135ac3ee6a";
+import { clearChildren, el } from "./utils.js?v=135ac3ee6a";
 
 export function mountPkBattleView(container, { onBackHome } = {}) {
   clearChildren(container);

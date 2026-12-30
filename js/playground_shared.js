@@ -1,6 +1,6 @@
-import { computeCheckinStreak } from "./pet_shop_engine.js?v=2faded3e36";
-import { annotatePinyinItems } from "./api.js?v=2faded3e36";
-import { playToggleSound } from "./feedback.js?v=2faded3e36";
+import { computeCheckinStreak } from "./pet_shop_engine.js?v=135ac3ee6a";
+import { annotatePinyinItems } from "./api.js?v=135ac3ee6a";
+import { playToggleSound } from "./feedback.js?v=135ac3ee6a";
 import {
   clearChildren,
   el,
@@ -8,7 +8,7 @@ import {
   renderRubyContent,
   setPinyinEnabled,
   subscribePinyinChange,
-} from "./utils.js?v=2faded3e36";
+} from "./utils.js?v=135ac3ee6a";
 
 const PLAYGROUND_STORAGE_KEY = "primary_quiz_playground_stats_v1";
 export const QUIZ_CONFIG_STORAGE_KEY = "primary_quiz_last_config_v1";
@@ -138,6 +138,8 @@ export function loadPlaygroundStats() {
     pkMatches: 0,
     mulDivWins: 0,
     wordProblemWins: 0,
+    mathEscapeRuns: 0,
+    mathEscapeBest: 0,
     petShop: {
       spentStars: 0,
       unlockedItems: [],
@@ -166,6 +168,8 @@ export function loadPlaygroundStats() {
       pkMatches: Number(parsed?.pkMatches || 0),
       mulDivWins: Number(parsed?.mulDivWins || 0),
       wordProblemWins: Number(parsed?.wordProblemWins || 0),
+      mathEscapeRuns: Number(parsed?.mathEscapeRuns || 0),
+      mathEscapeBest: Number(parsed?.mathEscapeBest || 0),
       petShop: {
         spentStars: Number(parsed?.petShop?.spentStars || 0),
         unlockedItems: Array.isArray(parsed?.petShop?.unlockedItems) ? parsed.petShop.unlockedItems : [],
@@ -250,6 +254,8 @@ export function restorePlaygroundBackupState(rawPg) {
     pkMatches: Math.max(0, Number(rawPg.pkMatches ?? current.pkMatches ?? 0)),
     mulDivWins: Math.max(0, Number(rawPg.mulDivWins ?? current.mulDivWins ?? 0)),
     wordProblemWins: Math.max(0, Number(rawPg.wordProblemWins ?? current.wordProblemWins ?? 0)),
+    mathEscapeRuns: Math.max(0, Number(rawPg.mathEscapeRuns ?? current.mathEscapeRuns ?? 0)),
+    mathEscapeBest: Math.max(0, Number(rawPg.mathEscapeBest ?? current.mathEscapeBest ?? 0)),
     petShop: {
       spentStars: Math.max(0, Number(rawPg.petShop?.spentStars ?? current.petShop.spentStars ?? 0)),
       unlockedItems: Array.isArray(rawPg.petShop?.unlockedItems)
@@ -294,7 +300,8 @@ export function computePlaygroundMedals(pgStats = loadPlaygroundStats(), todayKe
     Number(pgStats.relayWins || 0) +
     Number(pgStats.pkMatches || 0) +
     Number(pgStats.mulDivWins || 0) +
-    Number(pgStats.wordProblemWins || 0);
+    Number(pgStats.wordProblemWins || 0) +
+    Number(pgStats.mathEscapeRuns || 0);
   return [
     {
       key: "pg_24_master",
@@ -366,6 +373,24 @@ export function recordPlaygroundWin(gameKey) {
     stats.wordProblemWins += 1;
   }
   return savePlaygroundStats(stats);
+}
+
+export function recordMathEscapeResult({ victory = false, score = 0, distance = 0 } = {}) {
+  const safeScore = Math.max(0, Math.round(Number(score) || 0));
+  const safeDist = Math.max(0, Math.round(Number(distance) || 0));
+  const earnedStars = victory
+    ? Math.min(10, 4 + Math.floor(safeScore / 700))
+    : safeDist >= 300
+      ? 2
+      : 1;
+  const stats = loadPlaygroundStats();
+  stats.bonusStars = Number(stats.bonusStars || 0) + earnedStars;
+  stats.mathEscapeRuns = Number(stats.mathEscapeRuns || 0) + 1;
+  if (safeScore > Number(stats.mathEscapeBest || 0)) {
+    stats.mathEscapeBest = safeScore;
+  }
+  savePlaygroundStats(stats);
+  return { stats, earnedStars };
 }
 
 export function createRubyBinder(rootNode) {

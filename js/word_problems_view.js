@@ -5,21 +5,21 @@ import {
   playToggleSound,
   playWrongSound,
   showFloatingStar,
-} from "./feedback.js?v=2faded3e36";
+} from "./feedback.js?v=135ac3ee6a";
 import {
   buildPlaygroundHeader,
   createRubyBinder,
   loadPlaygroundStats,
   recordPlaygroundWin,
-} from "./playground_shared.js?v=2faded3e36";
-import { speakText } from "./tts_helper.js?v=2faded3e36";
-import { clearChildren, el, triggerPopAnimation } from "./utils.js?v=2faded3e36";
+} from "./playground_shared.js?v=135ac3ee6a";
+import { speakText } from "./tts_helper.js?v=135ac3ee6a";
+import { clearChildren, el, triggerPopAnimation } from "./utils.js?v=135ac3ee6a";
 import {
   WORD_PROBLEM_TOPICS,
   checkWordProblemAnswer,
   computeWordProblemVisualState,
   generateWordProblemCase,
-} from "./word_problems_engine.js?v=2faded3e36";
+} from "./word_problems_engine.js?v=135ac3ee6a";
 
 const TOPIC_LIST = Object.values(WORD_PROBLEM_TOPICS);
 

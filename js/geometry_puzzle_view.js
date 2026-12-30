@@ -5,18 +5,18 @@ import {
   playToggleSound,
   playWrongSound,
   showFloatingStar,
-} from "./feedback.js?v=2faded3e36";
+} from "./feedback.js?v=135ac3ee6a";
 import {
   checkGeometryAnswer,
   generateGeometryCase,
-} from "./geometry_puzzle_engine.js?v=2faded3e36";
+} from "./geometry_puzzle_engine.js?v=135ac3ee6a";
 import {
   buildPlaygroundHeader,
   createRubyBinder,
   loadPlaygroundStats,
   recordPlaygroundWin,
-} from "./playground_shared.js?v=2faded3e36";
-import { clearChildren, el } from "./utils.js?v=2faded3e36";
+} from "./playground_shared.js?v=135ac3ee6a";
+import { clearChildren, el } from "./utils.js?v=135ac3ee6a";
 
 const GEO_KINDS = [
   { key: "staircase", label: "🪜 楼梯巧算周长" },

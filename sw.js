@@ -1,8 +1,8 @@
 /* Service Worker pre-caching core app shell & caching versioned static assets + JSON banks. */
 "use strict";
 
-const APP_CACHE = "primary-quiz-app-2faded3e36-918c99822dc7";
-const PRECACHE_SHELL = ["./", "./index.html", "./manifest.webmanifest", "./assets/mascot-idle.webp", "./assets/hero-banner.webp", "./styles/main.css?v=2faded3e36", "./js/api.js?v=2faded3e36", "./js/app.js?v=2faded3e36", "./js/arithmetic_drill_js.js?v=2faded3e36", "./js/daily_checkin.js?v=2faded3e36", "./js/feedback.js?v=2faded3e36", "./js/grader_js.js?v=2faded3e36", "./js/mascot.js?v=2faded3e36", "./js/pages_ui.js?v=2faded3e36", "./js/paper_js.js?v=2faded3e36", "./js/paper_view.js?v=2faded3e36", "./js/pet_shop_engine.js?v=2faded3e36", "./js/pinyin_js.js?v=2faded3e36", "./js/playground_shared.js?v=2faded3e36", "./js/quiz_engine_js.js?v=2faded3e36", "./js/quiz_view.js?v=2faded3e36", "./js/repo_js.js?v=2faded3e36", "./js/stats_view.js?v=2faded3e36", "./js/tts_helper.js?v=2faded3e36", "./js/utils.js?v=2faded3e36", "./js/wrong_book_view.js?v=2faded3e36"];
+const APP_CACHE = "primary-quiz-app-135ac3ee6a-918c99822dc7";
+const PRECACHE_SHELL = ["./", "./index.html", "./manifest.webmanifest", "./assets/mascot-idle.webp", "./assets/hero-banner.webp", "./styles/main.css?v=135ac3ee6a", "./js/api.js?v=135ac3ee6a", "./js/app.js?v=135ac3ee6a", "./js/arithmetic_drill_js.js?v=135ac3ee6a", "./js/daily_checkin.js?v=135ac3ee6a", "./js/feedback.js?v=135ac3ee6a", "./js/grader_js.js?v=135ac3ee6a", "./js/mascot.js?v=135ac3ee6a", "./js/pages_ui.js?v=135ac3ee6a", "./js/paper_js.js?v=135ac3ee6a", "./js/paper_view.js?v=135ac3ee6a", "./js/pet_shop_engine.js?v=135ac3ee6a", "./js/pinyin_js.js?v=135ac3ee6a", "./js/playground_shared.js?v=135ac3ee6a", "./js/quiz_engine_js.js?v=135ac3ee6a", "./js/quiz_view.js?v=135ac3ee6a", "./js/repo_js.js?v=135ac3ee6a", "./js/stats_view.js?v=135ac3ee6a", "./js/tts_helper.js?v=135ac3ee6a", "./js/utils.js?v=135ac3ee6a", "./js/wrong_book_view.js?v=135ac3ee6a"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
